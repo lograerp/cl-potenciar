@@ -3,7 +3,7 @@
   "info": {
     "title": "GC Odoo Potenciar API",
     "description": "\nAPI para la creación de asientos contables en Odoo utilizando tipos de operación predefinidos.\n\n### Autenticación\nTodas las peticiones POST requieren un token OAuth en el header HTTP:\n```\nAuthorization: Bearer <tu_token_oauth>\n```\nEl token se obtiene desde Odoo (campo `oauth_access_token` en `res.users`).\n\n### Tipos de operación\nLos asientos contables se crean basándose en tipos de operación predefinidos que definen:\n- Qué cuentas contables utilizar\n- Si requieren partner o no\n- Cómo calcular los importes de cada línea\n- El tipo de asiento (entry, in_invoice, out_invoice, etc.)\n- El mapeo de códigos de impuesto a cuentas contables\n\n### Impuestos\nSi la operación incluye impuestos, se envían en el campo `taxes` como un array de `{code, amount}`.\nCada código debe estar configurado en la tabla de mapeo del tipo de operación.\n\n### Estados de procesamiento\n- **received**: El movimiento fue recibido y almacenado\n- **done**: El movimiento fue procesado y el asiento contable fue creado\n- **error**: Ocurrió un error durante el procesamiento\n",
-    "version": "1.3.0",
+    "version": "1.3.1",
     "contact": {
       "name": "Gauchocode",
       "url": "https://gauchocode.com"
@@ -35,34 +35,67 @@
                 "$ref": "#/components/schemas/CreateAccountMoveRequest"
               },
               "examples": {
-                "sin_impuestos": {
-                  "summary": "Sin impuestos",
+                "cobro_simple": {
+                  "summary": "Cobro de billetera sin impuestos",
+                  "description": "Acreditación de fondos desde la billetera, sin retenciones ni IVA (operación exenta).",
                   "value": {
-                    "database": "mi_base",
-                    "operation_type_code": "VENTA",
-                    "amount": 1000.0,
+                    "database": "potenciar_prod",
+                    "operation_type_code": "CRED_BILLETERA",
+                    "amount": 5850.00,
                     "date": "2026-05-20",
-                    "partner_vat": "20123456789",
-                    "partner_name": "Cliente Test",
-                    "external_reference": "REF-001",
-                    "description": "Venta de servicios"
+                    "partner_vat": "20345678901",
+                    "partner_name": "Distribuidora Norte S.A.",
+                    "external_reference": "BIL-20260520-000741",
+                    "description": "Acreditación fondos billetera - Ciclo 20/05/2026"
                   }
                 },
-                "con_impuestos": {
-                  "summary": "Con impuestos",
+                "venta_con_iva_e_iibb": {
+                  "summary": "Venta con IVA 21% e IIBB CABA",
+                  "description": "Operación de venta sujeta a IVA 21% e Ingresos Brutos CABA 3%.",
                   "value": {
-                    "database": "mi_base",
-                    "operation_type_code": "VENTA",
-                    "amount": 1000.0,
+                    "database": "potenciar_prod",
+                    "operation_type_code": "VTA_BILLETERA",
+                    "amount": 10000.00,
                     "date": "2026-05-20",
-                    "partner_vat": "20123456789",
-                    "partner_name": "Cliente Test",
-                    "external_reference": "REF-001",
-                    "description": "Venta de servicios",
+                    "partner_vat": "30712345678",
+                    "partner_name": "Comercial del Sur S.R.L.",
+                    "external_reference": "BIL-20260520-001055",
+                    "description": "Venta productos - Factura B 0001-00004823",
                     "taxes": [
-                      {"code": "IVA_21", "amount": 210.0},
-                      {"code": "IIBB_BA", "amount": 35.0}
+                      {"code": "IVA_21", "amount": 2100.00},
+                      {"code": "IIBB_CABA", "amount": 300.00}
                     ]
+                  }
+                },
+                "comision_con_multiples_impuestos": {
+                  "summary": "Comisión con IVA 21%, IIBB BA y retención Ganancias",
+                  "description": "Débito de comisión de plataforma con todos los impuestos aplicables.",
+                  "value": {
+                    "database": "potenciar_prod",
+                    "operation_type_code": "COMIS_BILLETERA",
+                    "amount": 1200.00,
+                    "date": "2026-05-20",
+                    "partner_vat": "30500012345",
+                    "partner_name": "Potenciar Pagos S.A.",
+                    "external_reference": "BIL-20260520-COMIS-0089",
+                    "description": "Comisión plataforma mayo 2026",
+                    "taxes": [
+                      {"code": "IVA_21", "amount": 252.00},
+                      {"code": "IIBB_BA", "amount": 36.00},
+                      {"code": "GANANCIAS_RET", "amount": 60.00}
+                    ]
+                  }
+                },
+                "ajuste_sin_partner": {
+                  "summary": "Ajuste contable sin partner",
+                  "description": "Asiento de ajuste interno que no requiere partner (tipo de operación configurado sin partner_required).",
+                  "value": {
+                    "database": "potenciar_prod",
+                    "operation_type_code": "AJUSTE_INTERNO",
+                    "amount": 432.50,
+                    "date": "2026-05-20",
+                    "external_reference": "AJU-20260520-0003",
+                    "description": "Diferencia de redondeo ciclo 20/05/2026"
                   }
                 }
               }
@@ -77,15 +110,34 @@
                 "schema": {
                   "$ref": "#/components/schemas/CreateAccountMoveResponse"
                 },
-                "example": {
-                  "success": true,
-                  "move_id": 123,
-                  "move_name": "MISC/2026/001",
-                  "api_move_id": 456,
-                  "api_uuid": "550e8400-e29b-41d4-a716-446655440000",
-                  "operation_type": "VENTA",
-                  "message": "Account move created successfully",
-                  "authenticated_user": "admin"
+                "examples": {
+                  "procesado_ok": {
+                    "summary": "Asiento creado y procesado",
+                    "value": {
+                      "success": true,
+                      "move_id": 4821,
+                      "move_name": "BIL/2026/00741",
+                      "api_move_id": 1203,
+                      "api_uuid": "a3f7c2d1-84b0-4e5f-9c6a-12d3e4f5a678",
+                      "operation_type": "CRED_BILLETERA",
+                      "message": "Account move created successfully",
+                      "authenticated_user": "billetera_api",
+                      "status": "processed"
+                    }
+                  },
+                  "recibido_pendiente": {
+                    "summary": "Recibido, procesamiento pendiente",
+                    "description": "El movimiento fue almacenado pero el procesamiento automático falló. Se puede reintentar desde el backoffice.",
+                    "value": {
+                      "success": true,
+                      "api_move_id": 1204,
+                      "api_uuid": "b4e8d3f2-95c1-5f6a-0d7b-23e4f5a6b789",
+                      "operation_type": "VTA_BILLETERA",
+                      "message": "Move received. Auto-processing pending.",
+                      "authenticated_user": "billetera_api",
+                      "status": "pending"
+                    }
+                  }
                 }
               }
             }
@@ -99,24 +151,39 @@
                 },
                 "examples": {
                   "auth_error": {
-                    "summary": "Token inválido",
+                    "summary": "Header de autenticación ausente",
                     "value": {
                       "success": false,
                       "error": "Missing Authorization header. Use: Authorization: Bearer <token>"
+                    }
+                  },
+                  "token_invalido": {
+                    "summary": "Token inválido o expirado",
+                    "value": {
+                      "success": false,
+                      "error": "Invalid or expired OAuth token for database potenciar_prod"
+                    }
+                  },
+                  "operacion_no_encontrada": {
+                    "summary": "Tipo de operación inexistente",
+                    "value": {
+                      "success": false,
+                      "error": "Operation type \"CRED_BILLETERA\" not found for company 1 in database potenciar_prod"
                     }
                   },
                   "tax_error": {
                     "summary": "Código de impuesto no configurado",
                     "value": {
                       "success": false,
-                      "error": "Tax code \"IVA_21\" is not configured for operation type \"VENTA\". Configure it in the \"Mapeo de Impuestos\" tab."
+                      "error": "Tax code \"IIBB_CABA\" is not configured for operation type \"VTA_BILLETERA\". Configure it in the \"Mapeo de Impuestos\" tab."
                     }
                   },
                   "duplicate_ref": {
-                    "summary": "Referencia externa duplicada",
+                    "summary": "Referencia externa duplicada (idempotencia)",
+                    "description": "La `external_reference` ya fue procesada. Usar este control para prevenir duplicados.",
                     "value": {
                       "success": false,
-                      "error": "External reference \"REF-001\" already exists in database mi_base"
+                      "error": "External reference \"BIL-20260520-000741\" already exists in database potenciar_prod"
                     }
                   }
                 }
@@ -139,31 +206,51 @@
               "schema": {
                 "$ref": "#/components/schemas/BatchCreateAccountMovesRequest"
               },
-              "example": {
-                "database": "mi_base",
-                "moves": [
-                  {
-                    "operation_type_code": "VENTA",
-                    "amount": 1000.0,
-                    "date": "2026-05-20",
-                    "partner_vat": "20123456789",
-                    "partner_name": "Cliente 1",
-                    "external_reference": "REF-001",
-                    "description": "Venta 1",
-                    "taxes": [
-                      {"code": "IVA_21", "amount": 210.0}
+              "examples": {
+                "ciclo_diario": {
+                  "summary": "Cierre de ciclo diario (3 operaciones mixtas)",
+                  "description": "Ejemplo real de un cierre de ciclo: créditos de billetera, débito de comisión con impuestos y un ajuste interno.",
+                  "value": {
+                    "database": "potenciar_prod",
+                    "moves": [
+                      {
+                        "operation_type_code": "CRED_BILLETERA",
+                        "amount": 15200.00,
+                        "date": "2026-05-20",
+                        "partner_vat": "20345678901",
+                        "partner_name": "Distribuidora Norte S.A.",
+                        "external_reference": "BIL-20260520-000741",
+                        "description": "Acreditación ciclo 20/05/2026"
+                      },
+                      {
+                        "operation_type_code": "VTA_BILLETERA",
+                        "amount": 8400.00,
+                        "date": "2026-05-20",
+                        "partner_vat": "30712345678",
+                        "partner_name": "Comercial del Sur S.R.L.",
+                        "external_reference": "BIL-20260520-001055",
+                        "description": "Venta productos - Factura B 0001-00004823",
+                        "taxes": [
+                          {"code": "IVA_21", "amount": 1764.00},
+                          {"code": "IIBB_BA", "amount": 252.00}
+                        ]
+                      },
+                      {
+                        "operation_type_code": "COMIS_BILLETERA",
+                        "amount": 580.00,
+                        "date": "2026-05-20",
+                        "partner_vat": "30500012345",
+                        "partner_name": "Potenciar Pagos S.A.",
+                        "external_reference": "BIL-20260520-COMIS-0089",
+                        "description": "Comisión plataforma mayo 2026",
+                        "taxes": [
+                          {"code": "IVA_21", "amount": 121.80},
+                          {"code": "GANANCIAS_RET", "amount": 29.00}
+                        ]
+                      }
                     ]
-                  },
-                  {
-                    "operation_type_code": "COMPRA",
-                    "amount": 500.0,
-                    "date": "2026-05-20",
-                    "partner_vat": "20987654321",
-                    "partner_name": "Proveedor 1",
-                    "external_reference": "REF-002",
-                    "description": "Compra 1"
                   }
-                ]
+                }
               }
             }
           }
@@ -176,30 +263,113 @@
                 "schema": {
                   "$ref": "#/components/schemas/BatchCreateAccountMovesResponse"
                 },
-                "example": {
-                  "success": true,
-                  "summary": {
-                    "total_requested": 2,
-                    "successful": 2,
-                    "failed": 0
-                  },
-                  "created_moves": [
-                    {
-                      "index": 0,
-                      "move_id": 123,
-                      "move_name": "MISC/2026/001",
-                      "api_move_id": 456,
-                      "api_uuid": "550e8400-e29b-41d4-a716-446655440000",
-                      "operation_type": "VENTA",
-                      "amount": 1000.0,
-                      "date": "2026-05-20",
-                      "external_reference": "REF-001",
-                      "partner_vat": "20123456789",
-                      "description": "Venta 1",
-                      "status": "processed"
+                "examples": {
+                  "todo_ok": {
+                    "summary": "3 movimientos procesados sin errores",
+                    "value": {
+                      "success": true,
+                      "summary": {
+                        "total_requested": 3,
+                        "successful": 3,
+                        "failed": 0
+                      },
+                      "created_moves": [
+                        {
+                          "index": 0,
+                          "move_id": 4821,
+                          "move_name": "BIL/2026/00741",
+                          "api_move_id": 1203,
+                          "api_uuid": "a3f7c2d1-84b0-4e5f-9c6a-12d3e4f5a678",
+                          "operation_type": "CRED_BILLETERA",
+                          "amount": 15200.00,
+                          "date": "2026-05-20",
+                          "external_reference": "BIL-20260520-000741",
+                          "partner_vat": "20345678901",
+                          "description": "Acreditación ciclo 20/05/2026",
+                          "status": "processed"
+                        },
+                        {
+                          "index": 1,
+                          "move_id": 4822,
+                          "move_name": "BIL/2026/01055",
+                          "api_move_id": 1204,
+                          "api_uuid": "b5e9d4f3-06d2-6a7b-1e8c-34f5a6b7c890",
+                          "operation_type": "VTA_BILLETERA",
+                          "amount": 8400.00,
+                          "date": "2026-05-20",
+                          "external_reference": "BIL-20260520-001055",
+                          "partner_vat": "30712345678",
+                          "description": "Venta productos - Factura B 0001-00004823",
+                          "status": "processed"
+                        },
+                        {
+                          "index": 2,
+                          "move_id": 4823,
+                          "move_name": "BIL/2026/COMIS-0089",
+                          "api_move_id": 1205,
+                          "api_uuid": "c6f0e5a4-17e3-7b8c-2f9d-45a6b7c8d901",
+                          "operation_type": "COMIS_BILLETERA",
+                          "amount": 580.00,
+                          "date": "2026-05-20",
+                          "external_reference": "BIL-20260520-COMIS-0089",
+                          "partner_vat": "30500012345",
+                          "description": "Comisión plataforma mayo 2026",
+                          "status": "processed"
+                        }
+                      ],
+                      "errors": [],
+                      "authenticated_user": "billetera_api"
                     }
-                  ],
-                  "authenticated_user": "admin"
+                  },
+                  "parcial_con_error": {
+                    "summary": "2 ok, 1 fallido (error parcial)",
+                    "description": "El procesamiento continúa aunque un movimiento falle. El índice en `errors` corresponde a la posición en el array enviado.",
+                    "value": {
+                      "success": false,
+                      "summary": {
+                        "total_requested": 3,
+                        "successful": 2,
+                        "failed": 1
+                      },
+                      "created_moves": [
+                        {
+                          "index": 0,
+                          "move_id": 4821,
+                          "move_name": "BIL/2026/00741",
+                          "api_move_id": 1203,
+                          "api_uuid": "a3f7c2d1-84b0-4e5f-9c6a-12d3e4f5a678",
+                          "operation_type": "CRED_BILLETERA",
+                          "amount": 15200.00,
+                          "date": "2026-05-20",
+                          "external_reference": "BIL-20260520-000741",
+                          "partner_vat": "20345678901",
+                          "description": "Acreditación ciclo 20/05/2026",
+                          "status": "processed"
+                        },
+                        {
+                          "index": 2,
+                          "move_id": 4823,
+                          "move_name": "BIL/2026/COMIS-0089",
+                          "api_move_id": 1205,
+                          "api_uuid": "c6f0e5a4-17e3-7b8c-2f9d-45a6b7c8d901",
+                          "operation_type": "COMIS_BILLETERA",
+                          "amount": 580.00,
+                          "date": "2026-05-20",
+                          "external_reference": "BIL-20260520-COMIS-0089",
+                          "partner_vat": "30500012345",
+                          "description": "Comisión plataforma mayo 2026",
+                          "status": "processed"
+                        }
+                      ],
+                      "errors": [
+                        {
+                          "index": 1,
+                          "error": "Tax code \"IIBB_BA\" is not configured for operation type \"VTA_BILLETERA\". Configure it in the \"Mapeo de Impuestos\" tab."
+                        }
+                      ],
+                      "authenticated_user": "billetera_api"
+                    }
+                  }
                 }
               }
             }
