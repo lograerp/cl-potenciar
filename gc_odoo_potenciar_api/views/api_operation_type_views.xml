@@ -78,6 +78,7 @@
                                 <tree editable="bottom">
                                     <field name="external_tax_code" string="Código Externo"/>
                                     <field name="name" string="Nombre del Impuesto"/>
+                                    <field name="tax_id" string="Impuesto Odoo"/>
                                     <field name="account_id"/>
                                     <field name="debit_credit"/>
                                     <field name="active"/>

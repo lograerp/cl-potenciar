@@ -498,6 +498,8 @@ class PotenciarAPIController(http.Controller):
                     'account_id': tax_line.account_id.id,
                     'debit': tax_amount if tax_line.debit_credit == 'debit' else 0.0,
                     'credit': tax_amount if tax_line.debit_credit == 'credit' else 0.0,
+                    'tax_line_id': tax_line.tax_id.id,
+                    'tax_base_amount': total_amount,
                 })
 
                 if tax_line.debit_credit == 'debit':
@@ -676,10 +678,13 @@ class PotenciarAPIController(http.Controller):
             'account_id': account_id,
             'debit': debit,
             'credit': credit,
-            'partner_name': line_data.get('partner_name'),
             'analytic_account_code': line_data.get('analytic_account_code'),
         }
-        
+
+        if line_data.get('tax_line_id'):
+            line_vals['tax_line_id'] = line_data['tax_line_id']
+            line_vals['tax_base_amount'] = line_data.get('tax_base_amount', 0.0)
+
         return env['api.account.move.line'].create(line_vals)
     
     def _json_response(self, data, status_code=200):

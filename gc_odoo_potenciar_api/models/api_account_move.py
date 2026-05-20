@@ -192,13 +192,17 @@ class ApiAccountMove(models.Model):
         line_vals = []
 
         for line in self.line_ids:
-            vals = (0, 0, {
+            line_data = {
                 'name': line.name or '/',
                 'account_id': line._get_account_id(),
                 'debit': line.debit,
                 'credit': line.credit,
                 'partner_id': partner_id,
-            })
+            }
+            if line.tax_line_id:
+                line_data['tax_line_id'] = line.tax_line_id.id
+                line_data['tax_base_amount'] = line.tax_base_amount
+            vals = (0, 0, line_data)
             line_vals.append(vals)
 
         return line_vals
@@ -251,9 +255,22 @@ class ApiAccountMoveLine(models.Model):
                                   default=lambda self: self.env.company.currency_id)
     
     # Campos adicionales opcionales
-    partner_name = fields.Char(string='Partner Name')
     analytic_account_code = fields.Char(string='Analytic Account Code')
-    
+
+    # Vinculación con el sistema de impuestos de Odoo
+    tax_line_id = fields.Many2one(
+        'account.tax',
+        string='Impuesto',
+        help='Si esta línea representa un impuesto, vincula al account.tax correspondiente '
+             'para que aparezca en los reportes fiscales de Odoo.',
+    )
+    tax_base_amount = fields.Float(
+        string='Base Imponible',
+        digits='Account',
+        help='Importe base sobre el que se calculó este impuesto. '
+             'Requerido para los reportes de IVA y retenciones.',
+    )
+
     def _get_account_id(self):
         """Obtener el ID de la cuenta - ahora es directo"""
         if not self.account_id:

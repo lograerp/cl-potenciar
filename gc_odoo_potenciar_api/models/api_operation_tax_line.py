@@ -23,11 +23,19 @@ class ApiOperationTaxLine(models.Model):
         required=True,
         help='Código del impuesto tal como lo envía la billetera o sistema externo',
     )
+    tax_id = fields.Many2one(
+        'account.tax',
+        string='Impuesto Odoo',
+        required=True,
+        help='Impuesto de Odoo al que corresponde este código externo. '
+             'Se usa para vincular la línea al sistema de reportes fiscales (IVA, retenciones, etc.)',
+    )
     account_id = fields.Many2one(
         'account.account',
         string='Cuenta Contable',
         required=True,
-        help='Cuenta donde se registrará este impuesto en el asiento',
+        help='Cuenta donde se registrará este impuesto. '
+             'Puede coincidir o no con la cuenta definida en el impuesto de Odoo.',
     )
     debit_credit = fields.Selection([
         ('debit', 'Débito'),
