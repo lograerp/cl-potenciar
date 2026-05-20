@@ -28,35 +28,34 @@ class PotenciarAPIController(http.Controller):
         except Exception:
             return {}
 
-    def _authenticate_with_oauth_token(self, database, oauth_access_token):
-        """Autenticar usando token OAuth de Odoo"""
-        try:
-            # Verificar que la base de datos existe
-            db_list = http.db_list()
-            if database not in db_list:
-                _logger.error(f'Database {database} not found in available databases: {db_list}')
-                return False, None, "Database not found"
+    def _get_oauth_token(self):
+        """Extrae el token OAuth del header Authorization: Bearer <token>"""
+        auth_header = request.httprequest.headers.get('Authorization', '')
+        if auth_header.startswith('Bearer '):
+            return auth_header[7:]
+        return None
 
-            # Usar el sistema OAuth de Odoo para autenticar
-            with registry(database).cursor() as cr:
-                env = odoo.api.Environment(cr, SUPERUSER_ID, {})
-                
-                # Buscar usuario con el token OAuth
-                user = env['res.users'].search([
-                    ('oauth_access_token', '=', oauth_access_token),
-                    ('active', '=', True)
-                ], limit=1)
-                
-                if not user:
-                    _logger.warning(f'No active user found with OAuth token in database {database}')
-                    return False, None, "Invalid OAuth token or user not found"
+    def _validate_date(self, date):
+        """Valida el formato de fecha. Lanza ValueError si es inválido."""
+        if isinstance(date, str):
+            if len(date) == 10:
+                datetime.strptime(date, '%Y-%m-%d')
+            else:
+                datetime.strptime(date, '%Y-%m-%d %H:%M:%S')
+        elif not date:
+            raise ValueError("Date cannot be empty")
 
-                _logger.info(f'OAuth authentication successful for user {user.login} in database {database}')
-                return True, oauth_access_token, user.login
-
-        except Exception as e:
-            _logger.error(f'OAuth authentication error: {str(e)}')
-            return False, None, f"Authentication error: {str(e)}"
+    def _get_or_create_partner_from_vat(self, env, partner_vat, partner_name):
+        """Busca un partner por VAT o lo crea si no existe."""
+        partner = env['res.partner'].search([('vat', '=', partner_vat)], limit=1)
+        if not partner:
+            partner = env['res.partner'].create({
+                'vat': partner_vat,
+                'is_company': False,
+                'customer_rank': 1,
+                'name': partner_name or partner_vat,
+            })
+        return partner
 
     @http.route('/api/v1/account-moves', type='json', auth='none', methods=['POST'], csrf=False)
     def create_account_move(self, **kwargs):
@@ -70,58 +69,40 @@ class PotenciarAPIController(http.Controller):
                     'error': 'No JSON data provided'
                 }
 
-            # Validar parámetros requeridos
-            database = data.get('database')
-            oauth_access_token = data.get('oauth_access_token')
-            operation_type_code = data.get('operation_type_code')  # Nuevo parámetro requerido
-            amount = data.get('amount')
-            date = data.get('date')  # Campo date obligatorio
-            partner_vat = data.get('partner_vat')  # VAT del partner (opcional, depende del tipo de operación)
-            partner_name = data.get('partner_name')  # Nombre del partner (opcional, depende del tipo de operación)
-            external_reference = data.get('external_reference')  # Referencia externa (opcional)
-            description = data.get('description', '')
-
-            if not all([database, oauth_access_token, operation_type_code, amount, date]):
+            # Token desde el header Authorization: Bearer <token>
+            oauth_access_token = self._get_oauth_token()
+            if not oauth_access_token:
                 return {
                     'success': False,
-                    'error': 'Missing required parameters: database, oauth_access_token, operation_type_code, amount, date'
+                    'error': 'Missing Authorization header. Use: Authorization: Bearer <token>'
+                }
+
+            # Validar parámetros requeridos
+            database = data.get('database')
+            operation_type_code = data.get('operation_type_code')
+            amount = data.get('amount')
+            date = data.get('date')
+            partner_vat = data.get('partner_vat')
+            partner_name = data.get('partner_name')
+            external_reference = data.get('external_reference')
+            description = data.get('description', '')
+
+            if not all([database, operation_type_code, amount, date]):
+                return {
+                    'success': False,
+                    'error': 'Missing required parameters: database, operation_type_code, amount, date'
                 }
 
             # Validar formato de fecha
             try:
-                # Intentar parsear la fecha para validar formato
-                from datetime import datetime
-                if isinstance(date, str):
-                    # Aceptar formatos: YYYY-MM-DD o YYYY-MM-DD HH:MM:SS
-                    if len(date) == 10:
-                        datetime.strptime(date, '%Y-%m-%d')
-                    else:
-                        datetime.strptime(date, '%Y-%m-%d %H:%M:%S')
-                elif not date:
-                    raise ValueError("Date cannot be empty")
-            except (ValueError, TypeError) as e:
+                self._validate_date(date)
+            except (ValueError, TypeError):
                 return {
                     'success': False,
                     'error': f'Invalid date format. Expected YYYY-MM-DD or YYYY-MM-DD HH:MM:SS, got: {date}'
                 }
 
-            # Validar unicidad de referencia externa si se proporciona
-            if external_reference:
-                db_registry = registry(database)
-                with db_registry.cursor() as cr:
-                    env = odoo.api.Environment(cr, SUPERUSER_ID, {})
-                    existing_move = env['api.account.move'].search([
-                        ('external_reference', '=', external_reference),
-                        ('database_name', '=', database)
-                    ], limit=1)
-                    
-                    if existing_move:
-                        return {
-                            'success': False,
-                            'error': f'External reference "{external_reference}" already exists in database {database}'
-                        }
-
-            # Autenticar con OAuth
+            # Autenticar con OAuth primero
             success, result, error = self._authenticate_with_oauth(database, oauth_access_token)
             if not success:
                 return {
@@ -129,25 +110,29 @@ class PotenciarAPIController(http.Controller):
                     'error': f'OAuth authentication failed: {error}'
                 }
 
-            user_login = result
+            user_id, user_login = result
 
-            # Conectar a la base de datos especificada
+            # Conectar a la base de datos con el usuario autenticado
             db_registry = registry(database)
             with db_registry.cursor() as cr:
-                env = odoo.api.Environment(cr, SUPERUSER_ID, {})
-                
-                # Buscar el usuario autenticado
-                user = env['res.users'].search([('login', '=', user_login)], limit=1)
-                if not user:
-                    return {
-                        'success': False,
-                        'error': f'User {user_login} not found in database'
-                    }
+                env = odoo.api.Environment(cr, user_id, {})
 
-                # Buscar el tipo de operación
+                # Validar unicidad de referencia externa (dentro del bloque autenticado)
+                if external_reference:
+                    existing_move = env['api.account.move'].sudo().search([
+                        ('external_reference', '=', external_reference),
+                        ('database_name', '=', database)
+                    ], limit=1)
+                    if existing_move:
+                        return {
+                            'success': False,
+                            'error': f'External reference "{external_reference}" already exists in database {database}'
+                        }
+
+                # Buscar el tipo de operación (scope por compañía del usuario)
                 operation_type = env['api.operation.type'].search([
                     ('code', '=', operation_type_code),
-                    ('company_id', '=', user.company_id.id),
+                    ('company_id', '=', env.company.id),
                     ('active', '=', True)
                 ], limit=1)
                 
@@ -172,24 +157,7 @@ class PotenciarAPIController(http.Controller):
                             'success': False,
                             'error': 'partner_vat is required for this operation type'
                         }
-                    
-                    # Buscar partner por VAT primero
-                    partner = env['res.partner'].search([('vat', '=', partner_vat)], limit=1)
-                    if not partner:
-                        # Si no se encuentra por VAT, crear nuevo partner
-                        partner_data = {
-                            'vat': partner_vat,
-                            'is_company': False,
-                            'customer_rank': 1,
-                        }
-                        
-                        # Si se proporciona nombre, usarlo; sino usar el VAT como nombre
-                        if partner_name:
-                            partner_data['name'] = partner_name
-                        else:
-                            partner_data['name'] = partner_vat
-                            
-                        partner = env['res.partner'].create(partner_data)
+                    partner = self._get_or_create_partner_from_vat(env, partner_vat, partner_name)
 
                 # Crear el account move usando el tipo de operación
                 move_result = self._create_move_from_operation_type(
@@ -245,15 +213,22 @@ class PotenciarAPIController(http.Controller):
                     'error': 'No JSON data provided'
                 }
 
-            # Validar parámetros requeridos globales
-            database = data.get('database')
-            oauth_access_token = data.get('oauth_access_token')
-            moves_data = data.get('moves', [])
-
-            if not all([database, oauth_access_token]):
+            # Token desde el header Authorization: Bearer <token>
+            oauth_access_token = self._get_oauth_token()
+            if not oauth_access_token:
                 return {
                     'success': False,
-                    'error': 'Missing required parameters: database, oauth_access_token'
+                    'error': 'Missing Authorization header. Use: Authorization: Bearer <token>'
+                }
+
+            # Validar parámetros requeridos globales
+            database = data.get('database')
+            moves_data = data.get('moves', [])
+
+            if not database:
+                return {
+                    'success': False,
+                    'error': 'Missing required parameter: database'
                 }
 
             if not moves_data or not isinstance(moves_data, list):
@@ -276,12 +251,12 @@ class PotenciarAPIController(http.Controller):
                     'error': f'OAuth authentication failed: {error}'
                 }
 
-            user_login = result
+            user_id, user_login = result
 
-            # Conectar a la base de datos
+            # Conectar a la base de datos con el usuario autenticado
             db_registry = registry(database)
             with db_registry.cursor() as cr:
-                env = odoo.api.Environment(cr, SUPERUSER_ID, {})
+                env = odoo.api.Environment(cr, user_id, {})
                 
                 created_moves = []
                 errors = []
@@ -307,16 +282,8 @@ class PotenciarAPIController(http.Controller):
 
                         # Validar formato de fecha
                         try:
-                            from datetime import datetime
-                            if isinstance(date, str):
-                                # Aceptar formatos: YYYY-MM-DD o YYYY-MM-DD HH:MM:SS
-                                if len(date) == 10:
-                                    datetime.strptime(date, '%Y-%m-%d')
-                                else:
-                                    datetime.strptime(date, '%Y-%m-%d %H:%M:%S')
-                            elif not date:
-                                raise ValueError("Date cannot be empty")
-                        except (ValueError, TypeError) as e:
+                            self._validate_date(date)
+                        except (ValueError, TypeError):
                             errors.append({
                                 'index': i,
                                 'error': f'Move {i+1}: Invalid date format. Expected YYYY-MM-DD or YYYY-MM-DD HH:MM:SS, got: {date}'
@@ -337,9 +304,10 @@ class PotenciarAPIController(http.Controller):
                                 })
                                 continue
 
-                        # Buscar el tipo de operación
+                        # Buscar el tipo de operación (scope por compañía del usuario)
                         operation_type = env['api.operation.type'].search([
                             ('code', '=', operation_type_code),
+                            ('company_id', '=', env.company.id),
                             ('active', '=', True)
                         ], limit=1)
 
@@ -367,24 +335,7 @@ class PotenciarAPIController(http.Controller):
                                     'error': f'Move {i+1}: partner_vat is required for this operation type'
                                 })
                                 continue
-                            
-                            # Buscar partner por VAT primero
-                            partner = env['res.partner'].search([('vat', '=', partner_vat)], limit=1)
-                            if not partner:
-                                # Si no se encuentra por VAT, crear nuevo partner
-                                partner_data = {
-                                    'vat': partner_vat,
-                                    'is_company': False,
-                                    'customer_rank': 1,
-                                }
-                                
-                                # Si se proporciona nombre, usarlo; sino usar el VAT como nombre
-                                if partner_name:
-                                    partner_data['name'] = partner_name
-                                else:
-                                    partner_data['name'] = partner_vat
-                                    
-                                partner = env['res.partner'].create(partner_data)
+                            partner = self._get_or_create_partner_from_vat(env, partner_vat, partner_name)
 
                         # Crear el account move usando el tipo de operación
                         move_result = self._create_move_from_operation_type(
@@ -519,17 +470,52 @@ class PotenciarAPIController(http.Controller):
                 else:
                     total_processed -= line_amount
             
-            # Procesar líneas calculadas (diferencia)
+            # Procesar impuestos del payload: taxes: [{code, amount}, ...]
+            taxes = api_data.get('taxes') or []
+            for tax_entry in taxes:
+                tax_code = tax_entry.get('code')
+                tax_amount = tax_entry.get('amount')
+
+                if not tax_code:
+                    raise ValueError('Tax entry is missing the "code" field')
+                if tax_amount is None:
+                    raise ValueError(f'Tax entry "{tax_code}" is missing the "amount" field')
+
+                tax_amount = float(tax_amount)
+
+                tax_line = operation_type.tax_line_ids.filtered(
+                    lambda l, c=tax_code: l.external_tax_code == c and l.active
+                )
+                if not tax_line:
+                    raise ValueError(
+                        f'Tax code "{tax_code}" is not configured for operation type "{operation_type.code}". '
+                        f'Configure it in the "Mapeo de Impuestos" tab.'
+                    )
+
+                tax_line = tax_line[0]
+                move_data['lines'].append({
+                    'name': f'{tax_line.name} ({tax_code})',
+                    'account_id': tax_line.account_id.id,
+                    'debit': tax_amount if tax_line.debit_credit == 'debit' else 0.0,
+                    'credit': tax_amount if tax_line.debit_credit == 'credit' else 0.0,
+                })
+
+                if tax_line.debit_credit == 'debit':
+                    total_processed += tax_amount
+                else:
+                    total_processed -= tax_amount
+
+            # Procesar líneas calculadas (diferencia para balancear el asiento, ya incluye impuestos)
             for line, _ in calculated_lines:
-                line_amount = abs(total_processed)  # La diferencia para balancear
-                
-                # La línea calculada va en el lado opuesto para balancear
-                if total_processed > 0:  # Hay más débitos, necesitamos crédito
-                    debit = line_amount if line.debit_credit == 'debit' else 0.0
-                    credit = line_amount if line.debit_credit == 'credit' else 0.0
-                else:  # Hay más créditos, necesitamos débito
-                    debit = line_amount if line.debit_credit == 'debit' else 0.0
-                    credit = line_amount if line.debit_credit == 'credit' else 0.0
+                line_amount = abs(total_processed)
+
+                # Determinar lado según lo que necesita el balance, no la configuración
+                if total_processed > 0:  # Hay más débitos → necesitamos crédito
+                    debit = 0.0
+                    credit = line_amount
+                else:  # Hay más créditos → necesitamos débito
+                    debit = line_amount
+                    credit = 0.0
                 
                 line_data = {
                     'name': line.name,
@@ -615,33 +601,12 @@ class PotenciarAPIController(http.Controller):
                     return False, None, "Invalid OAuth token or user not found"
 
                 _logger.info(f'OAuth authentication successful for user {user.login} in database {database}')
-                return True, user.login, None
+                return True, (user.id, user.login), None
 
         except Exception as e:
             _logger.error(f'OAuth authentication error: {str(e)}')
             return False, None, f"Authentication error: {str(e)}"
 
-    def _authenticate_user(self, database, username, password):
-        try:
-            # Verificar que la base de datos existe
-            db_list = http.db_list()
-            if database not in db_list:
-                _logger.error(f'Database {database} not found in available databases: {db_list}')
-                return False
-            
-            # Intentar autenticar usando el método de Odoo
-            uid = request.session.authenticate(database, username, password)
-            if uid:
-                _logger.info(f'User {username} authenticated successfully in database {database}')
-                return True
-            else:
-                _logger.error(f'Authentication failed for user {username} in database {database}')
-                return False
-                
-        except Exception as e:
-            _logger.error(f'Authentication error: {str(e)}')
-            return False
-    
     def _create_api_move(self, env, move_data, database, username, move_uuid):
         """Crear un registro api.account.move con sus líneas"""
         
@@ -730,9 +695,8 @@ class PotenciarAPIController(http.Controller):
         """Health check endpoint"""
         return Response(
             json.dumps({
-                'status': 'ok', 
+                'status': 'ok',
                 'service': 'Potenciar API',
-                'databases': http.db_list(),
                 'timestamp': str(odoo.fields.Datetime.now())
             }),
             headers=[('Content-Type', 'application/json')]

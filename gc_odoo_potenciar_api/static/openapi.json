@@ -2,8 +2,8 @@
   "openapi": "3.0.0",
   "info": {
     "title": "GC Odoo Potenciar API",
-    "description": "\nAPI para la creación de asientos contables en Odoo utilizando tipos de operación predefinidos.\n\n### Autenticación\nEsta API soporta autenticación OAuth mediante tokens de acceso. Debe incluir el `oauth_access_token` en el cuerpo de todas las peticiones POST.\n\n### Tipos de operación\nLos asientos contables se crean basándose en tipos de operación predefinidos que definen:\n- Qué cuentas contables utilizar\n- Si requieren partner o no\n- Cómo calcular los importes de cada línea\n- El tipo de asiento (entry, in_invoice, out_invoice, etc.)\n\n### Estados de procesamiento\n- **received**: El movimiento fue recibido y almacenado\n- **done**: El movimiento fue procesado y el asiento contable fue creado\n- **error**: Ocurrió un error durante el procesamiento\n                ",
-    "version": "1.2.0",
+    "description": "\nAPI para la creación de asientos contables en Odoo utilizando tipos de operación predefinidos.\n\n### Autenticación\nTodas las peticiones POST requieren un token OAuth en el header HTTP:\n```\nAuthorization: Bearer <tu_token_oauth>\n```\nEl token se obtiene desde Odoo (campo `oauth_access_token` en `res.users`).\n\n### Tipos de operación\nLos asientos contables se crean basándose en tipos de operación predefinidos que definen:\n- Qué cuentas contables utilizar\n- Si requieren partner o no\n- Cómo calcular los importes de cada línea\n- El tipo de asiento (entry, in_invoice, out_invoice, etc.)\n- El mapeo de códigos de impuesto a cuentas contables\n\n### Impuestos\nSi la operación incluye impuestos, se envían en el campo `taxes` como un array de `{code, amount}`.\nCada código debe estar configurado en la tabla de mapeo del tipo de operación.\n\n### Estados de procesamiento\n- **received**: El movimiento fue recibido y almacenado\n- **done**: El movimiento fue procesado y el asiento contable fue creado\n- **error**: Ocurrió un error durante el procesamiento\n",
+    "version": "1.3.0",
     "contact": {
       "name": "Gauchocode",
       "url": "https://gauchocode.com"
@@ -15,12 +15,18 @@
       "description": "Servidor actual"
     }
   ],
+  "security": [
+    {
+      "BearerAuth": []
+    }
+  ],
   "paths": {
     "/api/v1/account-moves": {
       "post": {
         "tags": ["Account Moves"],
         "summary": "Crear un asiento contable",
-        "description": "Crea un asiento contable basado en un tipo de operación predefinido",
+        "description": "Crea un asiento contable basado en un tipo de operación predefinido. Los impuestos son opcionales y se envían como un array de `{code, amount}`. Cada código de impuesto debe estar configurado en el mapeo del tipo de operación.",
+        "security": [{"BearerAuth": []}],
         "requestBody": {
           "required": true,
           "content": {
@@ -28,16 +34,37 @@
               "schema": {
                 "$ref": "#/components/schemas/CreateAccountMoveRequest"
               },
-              "example": {
-                "database": "my_database",
-                "oauth_access_token": "your_oauth_token_here",
-                "operation_type_code": "SALE_INCOME",
-                "amount": 1000.0,
-                "date": "2024-11-10",
-                "partner_vat": "20123456789",
-                "partner_name": "Cliente Test",
-                "external_reference": "REF-001",
-                "description": "Venta de servicios"
+              "examples": {
+                "sin_impuestos": {
+                  "summary": "Sin impuestos",
+                  "value": {
+                    "database": "mi_base",
+                    "operation_type_code": "VENTA",
+                    "amount": 1000.0,
+                    "date": "2026-05-20",
+                    "partner_vat": "20123456789",
+                    "partner_name": "Cliente Test",
+                    "external_reference": "REF-001",
+                    "description": "Venta de servicios"
+                  }
+                },
+                "con_impuestos": {
+                  "summary": "Con impuestos",
+                  "value": {
+                    "database": "mi_base",
+                    "operation_type_code": "VENTA",
+                    "amount": 1000.0,
+                    "date": "2026-05-20",
+                    "partner_vat": "20123456789",
+                    "partner_name": "Cliente Test",
+                    "external_reference": "REF-001",
+                    "description": "Venta de servicios",
+                    "taxes": [
+                      {"code": "IVA_21", "amount": 210.0},
+                      {"code": "IIBB_BA", "amount": 35.0}
+                    ]
+                  }
+                }
               }
             }
           }
@@ -53,40 +80,45 @@
                 "example": {
                   "success": true,
                   "move_id": 123,
-                  "move_name": "MISC/2024/001",
+                  "move_name": "MISC/2026/001",
                   "api_move_id": 456,
                   "api_uuid": "550e8400-e29b-41d4-a716-446655440000",
-                  "operation_type": "SALE_INCOME",
+                  "operation_type": "VENTA",
                   "message": "Account move created successfully",
                   "authenticated_user": "admin"
                 }
               }
             }
           },
-          "400": {
-            "description": "Error en los parámetros de entrada",
+          "200_error": {
+            "description": "Error de negocio (token inválido, tipo de operación no encontrado, código de impuesto no configurado, etc.)",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 },
-                "example": {
-                  "success": false,
-                  "error": "Missing required parameters: database, oauth_access_token, operation_type_code, amount, date"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Error de autenticación",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                },
-                "example": {
-                  "success": false,
-                  "error": "OAuth authentication failed: Invalid OAuth token or user not found"
+                "examples": {
+                  "auth_error": {
+                    "summary": "Token inválido",
+                    "value": {
+                      "success": false,
+                      "error": "Missing Authorization header. Use: Authorization: Bearer <token>"
+                    }
+                  },
+                  "tax_error": {
+                    "summary": "Código de impuesto no configurado",
+                    "value": {
+                      "success": false,
+                      "error": "Tax code \"IVA_21\" is not configured for operation type \"VENTA\". Configure it in the \"Mapeo de Impuestos\" tab."
+                    }
+                  },
+                  "duplicate_ref": {
+                    "summary": "Referencia externa duplicada",
+                    "value": {
+                      "success": false,
+                      "error": "External reference \"REF-001\" already exists in database mi_base"
+                    }
+                  }
                 }
               }
             }
@@ -98,7 +130,8 @@
       "post": {
         "tags": ["Account Moves"],
         "summary": "Crear múltiples asientos contables",
-        "description": "Crea múltiples asientos contables en una sola llamada (máximo 100)",
+        "description": "Crea múltiples asientos contables en una sola llamada (máximo 100). Cada ítem del array puede incluir su propio array de `taxes`. Los errores parciales no detienen el procesamiento del resto.",
+        "security": [{"BearerAuth": []}],
         "requestBody": {
           "required": true,
           "content": {
@@ -107,22 +140,24 @@
                 "$ref": "#/components/schemas/BatchCreateAccountMovesRequest"
               },
               "example": {
-                "database": "my_database",
-                "oauth_access_token": "your_oauth_token_here",
+                "database": "mi_base",
                 "moves": [
                   {
-                    "operation_type_code": "SALE_INCOME",
+                    "operation_type_code": "VENTA",
                     "amount": 1000.0,
-                    "date": "2024-11-10",
+                    "date": "2026-05-20",
                     "partner_vat": "20123456789",
                     "partner_name": "Cliente 1",
                     "external_reference": "REF-001",
-                    "description": "Venta 1"
+                    "description": "Venta 1",
+                    "taxes": [
+                      {"code": "IVA_21", "amount": 210.0}
+                    ]
                   },
                   {
-                    "operation_type_code": "PURCHASE_EXPENSE",
+                    "operation_type_code": "COMPRA",
                     "amount": 500.0,
-                    "date": "2024-11-10",
+                    "date": "2026-05-20",
                     "partner_vat": "20987654321",
                     "partner_name": "Proveedor 1",
                     "external_reference": "REF-002",
@@ -135,7 +170,7 @@
         },
         "responses": {
           "200": {
-            "description": "Procesamiento completado (puede incluir errores parciales)",
+            "description": "Procesamiento completado (puede incluir errores parciales en el campo `errors`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -152,12 +187,12 @@
                     {
                       "index": 0,
                       "move_id": 123,
-                      "move_name": "MISC/2024/001",
+                      "move_name": "MISC/2026/001",
                       "api_move_id": 456,
                       "api_uuid": "550e8400-e29b-41d4-a716-446655440000",
-                      "operation_type": "SALE_INCOME",
+                      "operation_type": "VENTA",
                       "amount": 1000.0,
-                      "date": "2024-11-10",
+                      "date": "2026-05-20",
                       "external_reference": "REF-001",
                       "partner_vat": "20123456789",
                       "description": "Venta 1",
@@ -176,7 +211,8 @@
       "get": {
         "tags": ["System"],
         "summary": "Health check",
-        "description": "Verifica el estado del servicio API",
+        "description": "Verifica el estado del servicio API. No requiere autenticación.",
+        "security": [],
         "responses": {
           "200": {
             "description": "Servicio funcionando correctamente",
@@ -188,8 +224,7 @@
                 "example": {
                   "status": "ok",
                   "service": "Potenciar API",
-                  "databases": ["db1", "db2"],
-                  "timestamp": "2024-11-10 15:30:00"
+                  "timestamp": "2026-05-20 15:30:00"
                 }
               }
             }
@@ -200,8 +235,9 @@
     "/api/v1/test": {
       "get": {
         "tags": ["System"],
-        "summary": "Test endpoint",
-        "description": "Endpoint de prueba para verificar conectividad",
+        "summary": "Test endpoint (GET)",
+        "description": "Endpoint de prueba para verificar conectividad. No requiere autenticación.",
+        "security": [],
         "responses": {
           "200": {
             "description": "Test exitoso",
@@ -223,7 +259,8 @@
       "post": {
         "tags": ["System"],
         "summary": "Test endpoint (POST)",
-        "description": "Endpoint de prueba para verificar conectividad con método POST",
+        "description": "Endpoint de prueba para verificar conectividad con método POST. No requiere autenticación.",
+        "security": [],
         "responses": {
           "200": {
             "description": "Test exitoso",
@@ -245,18 +282,38 @@
     }
   },
   "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Token OAuth de Odoo. Obtenerlo del campo `oauth_access_token` en `res.users`. Enviarlo como: `Authorization: Bearer <token>`"
+      }
+    },
     "schemas": {
+      "TaxEntry": {
+        "type": "object",
+        "required": ["code", "amount"],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Código de impuesto según el mapeo configurado en el tipo de operación",
+            "example": "IVA_21"
+          },
+          "amount": {
+            "type": "number",
+            "format": "float",
+            "description": "Monto del impuesto",
+            "example": 210.0
+          }
+        }
+      },
       "CreateAccountMoveRequest": {
         "type": "object",
-        "required": ["database", "oauth_access_token", "operation_type_code", "amount", "date"],
+        "required": ["database", "operation_type_code", "amount", "date"],
         "properties": {
           "database": {
             "type": "string",
             "description": "Nombre de la base de datos de Odoo"
-          },
-          "oauth_access_token": {
-            "type": "string",
-            "description": "Token de acceso OAuth"
           },
           "operation_type_code": {
             "type": "string",
@@ -265,7 +322,7 @@
           "amount": {
             "type": "number",
             "format": "float",
-            "description": "Importe total de la operación"
+            "description": "Importe base de la operación (sin impuestos)"
           },
           "date": {
             "type": "string",
@@ -274,19 +331,26 @@
           },
           "partner_vat": {
             "type": "string",
-            "description": "CUIT/VAT del partner (opcional, depende del tipo de operación)"
+            "description": "CUIT/VAT del partner (requerido si el tipo de operación lo exige)"
           },
           "partner_name": {
             "type": "string",
-            "description": "Nombre del partner (opcional)"
+            "description": "Nombre del partner (opcional, se usa al crear uno nuevo)"
           },
           "external_reference": {
             "type": "string",
-            "description": "Referencia externa única (opcional)"
+            "description": "Referencia externa única para idempotencia (opcional)"
           },
           "description": {
             "type": "string",
             "description": "Descripción de la operación (opcional)"
+          },
+          "taxes": {
+            "type": "array",
+            "description": "Impuestos a registrar en el asiento. Cada código debe estar configurado en el mapeo del tipo de operación.",
+            "items": {
+              "$ref": "#/components/schemas/TaxEntry"
+            }
           }
         }
       },
@@ -299,19 +363,20 @@
           },
           "move_id": {
             "type": "integer",
-            "description": "ID del asiento contable creado"
+            "description": "ID del asiento contable creado en Odoo"
           },
           "move_name": {
             "type": "string",
-            "description": "Nombre/número del asiento contable"
+            "description": "Número/nombre del asiento contable (ej: MISC/2026/001)"
           },
           "api_move_id": {
             "type": "integer",
-            "description": "ID del registro API intermedio"
+            "description": "ID del registro intermedio api.account.move"
           },
           "api_uuid": {
             "type": "string",
-            "description": "UUID único del movimiento API"
+            "format": "uuid",
+            "description": "UUID único generado para este movimiento"
           },
           "operation_type": {
             "type": "string",
@@ -323,42 +388,73 @@
           },
           "authenticated_user": {
             "type": "string",
-            "description": "Usuario que realizó la operación"
+            "description": "Login del usuario autenticado"
           },
           "status": {
             "type": "string",
-            "description": "Estado del procesamiento (processed/pending)"
+            "enum": ["processed", "pending"],
+            "description": "Estado del procesamiento automático"
+          }
+        }
+      },
+      "BatchMoveItem": {
+        "type": "object",
+        "required": ["operation_type_code", "amount", "date"],
+        "properties": {
+          "operation_type_code": {
+            "type": "string",
+            "description": "Código del tipo de operación"
+          },
+          "amount": {
+            "type": "number",
+            "format": "float",
+            "description": "Importe base de la operación (sin impuestos)"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "Fecha del asiento (formato YYYY-MM-DD)"
+          },
+          "partner_vat": {
+            "type": "string",
+            "description": "CUIT/VAT del partner (opcional)"
+          },
+          "partner_name": {
+            "type": "string",
+            "description": "Nombre del partner (opcional)"
+          },
+          "external_reference": {
+            "type": "string",
+            "description": "Referencia externa para idempotencia (opcional)"
+          },
+          "description": {
+            "type": "string",
+            "description": "Descripción de la operación (opcional)"
+          },
+          "taxes": {
+            "type": "array",
+            "description": "Impuestos a registrar en este asiento",
+            "items": {
+              "$ref": "#/components/schemas/TaxEntry"
+            }
           }
         }
       },
       "BatchCreateAccountMovesRequest": {
         "type": "object",
-        "required": ["database", "oauth_access_token", "moves"],
+        "required": ["database", "moves"],
         "properties": {
           "database": {
             "type": "string",
             "description": "Nombre de la base de datos de Odoo"
           },
-          "oauth_access_token": {
-            "type": "string",
-            "description": "Token de acceso OAuth"
-          },
           "moves": {
             "type": "array",
             "description": "Array de movimientos a crear (máximo 100)",
             "maxItems": 100,
+            "minItems": 1,
             "items": {
-              "type": "object",
-              "required": ["operation_type_code", "amount", "date"],
-              "properties": {
-                "operation_type_code": {"type": "string"},
-                "amount": {"type": "number", "format": "float"},
-                "date": {"type": "string", "format": "date"},
-                "partner_vat": {"type": "string"},
-                "partner_name": {"type": "string"},
-                "external_reference": {"type": "string"},
-                "description": {"type": "string"}
-              }
+              "$ref": "#/components/schemas/BatchMoveItem"
             }
           }
         }
@@ -368,7 +464,7 @@
         "properties": {
           "success": {
             "type": "boolean",
-            "description": "True si todos los movimientos fueron exitosos, False si hubo algún error"
+            "description": "True solo si todos los movimientos fueron exitosos"
           },
           "summary": {
             "type": "object",
@@ -383,32 +479,36 @@
             "items": {
               "type": "object",
               "properties": {
-                "index": {"type": "integer"},
+                "index": {"type": "integer", "description": "Posición en el array original"},
                 "move_id": {"type": "integer"},
                 "move_name": {"type": "string"},
                 "api_move_id": {"type": "integer"},
-                "api_uuid": {"type": "string"},
+                "api_uuid": {"type": "string", "format": "uuid"},
                 "operation_type": {"type": "string"},
                 "amount": {"type": "number"},
                 "date": {"type": "string"},
                 "external_reference": {"type": "string"},
                 "partner_vat": {"type": "string"},
                 "description": {"type": "string"},
-                "status": {"type": "string"}
+                "status": {"type": "string", "enum": ["processed", "pending"]}
               }
             }
           },
           "errors": {
             "type": "array",
+            "description": "Lista de errores para los movimientos que fallaron",
             "items": {
               "type": "object",
               "properties": {
-                "index": {"type": "integer"},
+                "index": {"type": "integer", "description": "Posición en el array original"},
                 "error": {"type": "string"}
               }
             }
           },
-          "authenticated_user": {"type": "string"}
+          "authenticated_user": {
+            "type": "string",
+            "description": "Login del usuario autenticado"
+          }
         }
       },
       "ErrorResponse": {
@@ -416,7 +516,8 @@
         "properties": {
           "success": {
             "type": "boolean",
-            "description": "Siempre false para errores"
+            "description": "Siempre false para errores",
+            "example": false
           },
           "error": {
             "type": "string",
@@ -427,13 +528,9 @@
       "HealthResponse": {
         "type": "object",
         "properties": {
-          "status": {"type": "string"},
-          "service": {"type": "string"},
-          "databases": {
-            "type": "array",
-            "items": {"type": "string"}
-          },
-          "timestamp": {"type": "string"}
+          "status": {"type": "string", "example": "ok"},
+          "service": {"type": "string", "example": "Potenciar API"},
+          "timestamp": {"type": "string", "example": "2026-05-20 15:30:00"}
         }
       },
       "TestResponse": {

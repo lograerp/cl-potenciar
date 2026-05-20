@@ -48,13 +48,20 @@ class ApiOperationType(models.Model):
         string='Líneas de Operación',
         help='Líneas que definen las cuentas contables y movimientos'
     )
+
+    tax_line_ids = fields.One2many(
+        'api.operation.tax.line',
+        'operation_type_id',
+        string='Mapeo de Impuestos',
+        help='Mapeo de códigos de impuesto externos a cuentas contables',
+    )
     
     active = fields.Boolean(
         string='Activo',
         default=True,
         help='Si está desactivado, no se podrá usar en la API'
     )
-    
+
     company_id = fields.Many2one(
         'res.company',
         string='Compañía',
@@ -63,11 +70,9 @@ class ApiOperationType(models.Model):
         help='Compañía a la que pertenece este tipo de operación'
     )
 
-    @api.constrains('code')
-    def _check_unique_code(self):
-        for record in self:
-            if self.search_count([('code', '=', record.code), ('id', '!=', record.id), ('company_id', '=', record.company_id.id)]) > 0:
-                raise ValidationError(_('El código debe ser único por compañía.'))
+    _sql_constraints = [
+        ('code_company_unique', 'UNIQUE(code, company_id)', 'El código debe ser único por compañía.'),
+    ]
 
     @api.constrains('line_ids')
     def _check_lines_balance(self):

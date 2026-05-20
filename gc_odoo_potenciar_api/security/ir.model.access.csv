@@ -7,3 +7,5 @@ access_api_operation_type_user,api.operation.type.user,model_api_operation_type,
 access_api_operation_type_manager,api.operation.type.manager,model_api_operation_type,account.group_account_manager,1,1,1,1
 access_api_operation_line_user,api.operation.line.user,model_api_operation_line,base.group_user,1,0,0,0
 access_api_operation_line_manager,api.operation.line.manager,model_api_operation_line,account.group_account_manager,1,1,1,1
+access_api_operation_tax_line_user,api.operation.tax.line.user,model_api_operation_tax_line,base.group_user,1,0,0,0
+access_api_operation_tax_line_manager,api.operation.tax.line.manager,model_api_operation_tax_line,account.group_account_manager,1,1,1,1

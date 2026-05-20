@@ -68,6 +68,22 @@
                                 </tree>
                             </field>
                         </page>
+                        <page string="Mapeo de Impuestos" name="taxes">
+                            <p class="text-muted">
+                                Configurá el mapeo entre los códigos de impuesto que envía la billetera
+                                y las cuentas contables donde se registrarán. El payload de la API debe
+                                incluir <code>taxes: [{code, amount}]</code> con estos mismos códigos.
+                            </p>
+                            <field name="tax_line_ids">
+                                <tree editable="bottom">
+                                    <field name="external_tax_code" string="Código Externo"/>
+                                    <field name="name" string="Nombre del Impuesto"/>
+                                    <field name="account_id"/>
+                                    <field name="debit_credit"/>
+                                    <field name="active"/>
+                                </tree>
+                            </field>
+                        </page>
                     </notebook>
                 </sheet>
             </form>

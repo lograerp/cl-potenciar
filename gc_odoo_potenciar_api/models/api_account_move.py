@@ -187,18 +187,20 @@ class ApiAccountMove(models.Model):
     
     def _prepare_move_lines(self):
         """Preparar las líneas del movimiento"""
+        partner = self._get_or_create_partner()
+        partner_id = partner.id if partner else False
         line_vals = []
-        
+
         for line in self.line_ids:
             vals = (0, 0, {
                 'name': line.name or '/',
                 'account_id': line._get_account_id(),
                 'debit': line.debit,
                 'credit': line.credit,
-                'partner_id': self._get_or_create_partner().id if self._get_or_create_partner() else False,
+                'partner_id': partner_id,
             })
             line_vals.append(vals)
-        
+
         return line_vals
     
     def auto_process_move(self):
