@@ -512,10 +512,10 @@ class PotenciarAPIController(http.Controller):
                 line_amount = abs(total_processed)
 
                 # Determinar lado según lo que necesita el balance, no la configuración
-                if total_processed > 0:  # Hay más débitos → necesitamos crédito
+                if total_processed > 0:  # Hay más debe → necesitamos haber
                     debit = 0.0
                     credit = line_amount
-                else:  # Hay más créditos → necesitamos débito
+                else:  # Hay más haber → necesitamos debe
                     debit = line_amount
                     credit = 0.0
                 
@@ -665,7 +665,7 @@ class PotenciarAPIController(http.Controller):
         if not account.exists():
             raise ValueError(f'Account with ID {account_id} does not exist')
         
-        # Validar que tenga débito o crédito
+        # Validar que tenga debe o haber
         debit = float(line_data.get('debit', 0))
         credit = float(line_data.get('credit', 0))
         

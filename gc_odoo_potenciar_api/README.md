@@ -368,24 +368,24 @@ curl -X POST http://localhost:8069/api/v1/account-moves/batch \
 ```
 📝 Factura de Cliente
 Líneas:
-• Cuentas por Cobrar (Débito) ← Importe API
-• Ingresos por Ventas (Crédito) ← Importe API
+• Cuentas por Cobrar (Debe) ← Importe API
+• Ingresos por Ventas (Haber) ← Importe API
 ```
 
 ### **PAYMENT_IN** - Pago Recibido
 ```
 📝 Asiento Manual
 Líneas:
-• Banco (Débito) ← Importe API
-• Cuentas por Cobrar (Crédito) ← Importe API
+• Banco (Debe) ← Importe API
+• Cuentas por Cobrar (Haber) ← Importe API
 ```
 
 ### **EXPENSE** - Gasto Simple
 ```
 📝 Factura de Proveedor
 Líneas:
-• Gastos Generales (Débito) ← Importe API
-• Cuentas por Pagar (Crédito) ← Importe API
+• Gastos Generales (Debe) ← Importe API
+• Cuentas por Pagar (Haber) ← Importe API
 ```
 
 ---

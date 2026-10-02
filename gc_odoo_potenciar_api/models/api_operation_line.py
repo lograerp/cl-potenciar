@@ -35,9 +35,9 @@ class ApiOperationLine(models.Model):
     )
     
     debit_credit = fields.Selection([
-        ('debit', 'Débito'),
-        ('credit', 'Crédito')
-    ], string='Débito/Crédito', required=True,
+        ('debit', 'Debe'),
+        ('credit', 'Haber')
+    ], string='Debe/Haber', required=True,
        help='Indica si esta línea va al debe o al haber')
     
     amount_type = fields.Selection([
@@ -86,7 +86,7 @@ class ApiOperationLine(models.Model):
     def name_get(self):
         result = []
         for record in self:
-            debit_credit_text = 'Débito' if record.debit_credit == 'debit' else 'Crédito'
+            debit_credit_text = 'Debe' if record.debit_credit == 'debit' else 'Haber'
             name = f"{record.name} ({record.account_id.code} - {debit_credit_text})"
             result.append((record.id, name))
         return result

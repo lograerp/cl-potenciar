@@ -87,8 +87,8 @@
                                 <tree editable="bottom">
                                     <field name="name"/>
                                     <field name="account_id"/>
-                                    <field name="debit" sum="Total Debit"/>
-                                    <field name="credit" sum="Total Credit"/>
+                                    <field name="debit" sum="Total Debe"/>
+                                    <field name="credit" sum="Total Haber"/>
                                     <field name="tax_line_id" optional="show"/>
                                     <field name="tax_base_amount" optional="hide"/>
                                     <field name="analytic_account_code" optional="hide"/>

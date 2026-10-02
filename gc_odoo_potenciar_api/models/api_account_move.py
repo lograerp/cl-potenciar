@@ -249,8 +249,8 @@ class ApiAccountMoveLine(models.Model):
     move_id = fields.Many2one('api.account.move', string='API Move', required=True, ondelete='cascade')
     name = fields.Char(string='Label', required=True)
     account_id = fields.Many2one('account.account', string='Account', required=True)
-    debit = fields.Monetary(string='Debit', currency_field='currency_id')
-    credit = fields.Monetary(string='Credit', currency_field='currency_id')
+    debit = fields.Monetary(string='Debe', currency_field='currency_id')
+    credit = fields.Monetary(string='Haber', currency_field='currency_id')
     currency_id = fields.Many2one('res.currency', string='Currency', 
                                   default=lambda self: self.env.company.currency_id)
     

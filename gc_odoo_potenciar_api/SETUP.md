@@ -90,14 +90,14 @@ Contabilidad > Configuración > API Potenciar > Tipos de Operación
 1. **Línea Cuenta por Cobrar**:
    - **Nombre**: Cuenta por Cobrar
    - **Cuenta**: 1.1.05.001 (Deudores por Ventas)
-   - **Débito/Crédito**: Débito
+   - **Debe/Haber**: Debe
    - **Tipo de Importe**: Monto Total
    - **Partner Requerido**: ✓
 
 2. **Línea Ingreso por Ventas**:
    - **Nombre**: Ingreso por Ventas
    - **Cuenta**: 4.1.01.001 (Ventas)
-   - **Débito/Crédito**: Crédito
+   - **Debe/Haber**: Haber
    - **Tipo de Importe**: Calculado (se equilibra automáticamente)
    - **Partner Requerido**: ✗
 
@@ -112,12 +112,12 @@ Contabilidad > Configuración > API Potenciar > Tipos de Operación
 
 1. **Línea Gasto**:
    - **Cuenta**: 5.1.01.001 (Gastos)
-   - **Débito/Crédito**: Débito
+   - **Debe/Haber**: Debe
    - **Tipo de Importe**: Calculado
 
 2. **Línea Cuenta por Pagar**:
    - **Cuenta**: 2.1.01.001 (Proveedores)
-   - **Débito/Crédito**: Crédito
+   - **Debe/Haber**: Haber
    - **Tipo de Importe**: Monto Total
    - **Partner Requerido**: ✓
 
