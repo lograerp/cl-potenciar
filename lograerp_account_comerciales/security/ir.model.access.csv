@@ -1,0 +1,8 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_comerciales_facturas,comerciales.facturas,account.model_account_move,group_comerciales,1,0,0,0
+access_comerciales_lineas_de_factura,comerciales.lineas_de_factura,account.model_account_move_line,group_comerciales,1,0,0,0
+access_comerciales_diarios,comerciales.diarios,account.model_account_journal,group_comerciales,1,0,0,0
+access_comerciales_pagos,comerciales.pagos,account.model_account_payment,group_comerciales,1,0,0,0
+access_comerciales_grupos_de_pagos,comerciales.grupos_de_pagos,account_payment_group.model_account_payment_group,group_comerciales,1,0,0,0
+access_comerciales_conciliacion_parcial,comerciales.conciliacion_parcial,account.model_account_partial_reconcile,group_comerciales,1,0,0,0
+access_comerciales_enviar_factura,comerciales.enviar_factura,account.model_account_invoice_send,group_comerciales,1,1,1,0
