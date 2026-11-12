@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_account_invoice_filter" model="ir.ui.view">
+        <field name="name">account.invoice.select.lograerp_ux</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_account_invoice_filter"/>
+        <field name="arch" type="xml">
+            <filter name="open" position="after">
+                <filter name="partial" string="Pagos parciales"
+                        domain="[('state', '=', 'posted'), ('payment_state', '=', 'partial')]"/>
+            </filter>
+        </field>
+    </record>
+</odoo>
