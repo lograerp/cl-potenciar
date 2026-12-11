@@ -201,6 +201,7 @@ de `validation.tolerance` (o el parámetro de configuración si no viene):
 | `lines_vs_net` | `totals.net_amount` | Σ `quantity * unit_price` |
 | `line_subtotal[i]` | `quantity * unit_price` | `subtotal` de la línea (solo si viene) |
 | `vat_total` | `totals.vat_amount` | Σ `taxes.vat[].amount` |
+| `perceptions_total` | `totals.perceptions_amount` | Σ `taxes.perceptions[].amount` (solo si hay percepciones) |
 | `total` | `totals.total_amount` | `net + vat + perceptions + internal_taxes` (de `totals`) `+ exempt + non_taxed` (de `taxes`) |
 | `odoo_total` | `totals.total_amount` | `move.amount_total` (post-creación) |
 

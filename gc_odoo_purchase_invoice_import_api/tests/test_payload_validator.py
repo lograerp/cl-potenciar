@@ -269,6 +269,48 @@ class TestPayloadValidator(unittest.TestCase):
         PayloadValidator(default_tolerance=1.0).validate(payload)
         self.assertEqual(payload, original)
 
+    # --- taxes.perceptions ---
+
+    def _payload_with_perceptions(self):
+        payload = copy.deepcopy(_load_fixture('valid_v01_single_line.json'))
+        payload['taxes']['perceptions'] = [
+            {'type': 'iva', 'amount': 393921.20, 'odoo_tax_id': 70},
+            {'type': 'iibb', 'jurisdiction': 'CABA', 'amount': 656535.33, 'odoo_tax_id': 1},
+        ]
+        payload['totals']['perceptions_amount'] = 1050456.53
+        payload['totals']['total_amount'] = 15888154.99 + 1050456.53
+        return payload
+
+    def test_perceptions_are_normalized(self):
+        result = PayloadValidator(default_tolerance=1.0).validate(self._payload_with_perceptions())
+        self.assertTrue(result.is_valid, result.errors)
+        self.assertEqual(
+            [(p['odoo_tax_id'], p['amount']) for p in result.normalized['perceptions']],
+            [(70, 393921.20), (1, 656535.33)],
+        )
+        self.assertFalse(result.has_observations)
+
+    def test_perception_with_amount_and_without_tax_id_is_rejected(self):
+        payload = self._payload_with_perceptions()
+        del payload['taxes']['perceptions'][1]['odoo_tax_id']
+        result = PayloadValidator(default_tolerance=1.0).validate(payload)
+        self.assertFalse(result.is_valid)
+        self.assertTrue(any('taxes.perceptions[1].odoo_tax_id' in e for e in result.errors))
+
+    def test_zero_perception_is_ignored(self):
+        payload = copy.deepcopy(_load_fixture('valid_v01_single_line.json'))
+        payload['taxes']['perceptions'] = [{'type': 'iva', 'amount': 0}]
+        result = PayloadValidator(default_tolerance=1.0).validate(payload)
+        self.assertTrue(result.is_valid, result.errors)
+        self.assertEqual(result.normalized['perceptions'], [])
+
+    def test_perceptions_sum_mismatch_is_observed(self):
+        payload = self._payload_with_perceptions()
+        payload['taxes']['perceptions'][0]['amount'] = 100.0
+        result = PayloadValidator(default_tolerance=1.0).validate(payload)
+        self.assertTrue(result.is_valid, result.errors)
+        self.assertTrue(any('perceptions_total' in w for w in result.warnings))
+
 
 if __name__ == '__main__':
     unittest.main()
