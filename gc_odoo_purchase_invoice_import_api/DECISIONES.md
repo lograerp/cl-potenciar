@@ -185,22 +185,39 @@ rompe la integración) y la recomendación de usuario de servicio dedicado.
 "proveedor no encontrado", que ahora es `pending_review` 422 o creación
 automática, según `policy_if_missing`).
 
+## Percepciones (`taxes.perceptions[]`)
+
+Antes era una limitación (la API no generaba líneas de percepción y el check
+`odoo_total` divergía siempre). Ahora se mapean así:
+
+- Cada percepción con `amount` distinto de 0 **debe** traer `odoo_tax_id`;
+  si falta, 400 con el path (`taxes.perceptions[i].odoo_tax_id`). Las de
+  importe 0 se ignoran. El id se verifica con `exists()` como el resto.
+- Los impuestos de percepción sufrida en Odoo siguen el patrón AR de **monto
+  fijo 1,00**: `InvoiceMapper` los agrega a **todas las líneas** y, después
+  de crear el move, pisa el importe de cada línea de impuesto con el valor
+  del payload (`apply_perception_amounts`). El 1,00 × cantidad × líneas que
+  calcula Odoo no importa porque se reemplaza. Si dos percepciones apuntan
+  al mismo `odoo_tax_id`, se suman.
+- **Por qué todas las líneas y no una**: así `tax_base_amount` de la
+  percepción es el neto completo del comprobante (descuentos incluidos). Con
+  una sola línea la base quedaba en una fracción del neto, negativa (primera
+  línea = descuento) o mayor al 100% (línea siguiente negativa), y esa base
+  la muestra el Informe de IVA de `account_financial_report`. El Libro IVA
+  Digital no usa la base, solo importes por código AFIP.
+- Si Odoo genera más de una línea de impuesto para la misma percepción (p.
+  ej. impuesto marcado como analítico + líneas con distinta distribución),
+  el importe se reparte en proporción a la base de cada una y el redondeo va
+  a la última, así cierra exacto. Hoy los impuestos 1, 2 y 70 no son
+  analíticos: queda una sola línea por percepción.
+- Odoo 16 conserva ese importe mientras no se modifiquen las líneas base que
+  lo generan; si alguien edita a mano una línea de la factura, hay que
+  revisar las percepciones (vuelven a 1,00 × cantidad).
+- Nuevo check `perceptions_total`: Σ `taxes.perceptions[].amount` vs
+  `totals.perceptions_amount`.
+
 ## Limitaciones vigentes
 
-- **`taxes.perceptions` no se mapea a impuestos de Odoo**: el contrato v0.1
-  trae un arreglo `perceptions` en el bloque `taxes`, pero como el mapeo de
-  percepciones no está definido todavía (no hay `odoo_tax_id` ni línea de
-  impuesto asociada), esta API **no genera líneas de percepción en la
-  factura**. Si `perceptions_amount`/`taxes.perceptions` viene con importe
-  no-cero, el check `total` lo va a incluir en el monto ESPERADO, pero
-  `move.amount_total` (el check `odoo_total`) no lo va a tener, porque Odoo
-  nunca vio esa percepción. Esto hace divergir sistemáticamente el check
-  `odoo_total` en cualquier factura con percepciones. **Tratamiento
-  elegido**: se deja que el check `odoo_total` lo reporte como observación
-  (comportamiento estándar de la tolerancia), no se bloquea ni se oculta.
-  Pendiente de definición con el cliente: si hay que mapear percepciones a
-  líneas de impuesto/cuenta específicas antes de ir a producción con
-  proveedores que las usen.
 - No hay journal explícito más allá del que manda `target.journal_id`
   (confiado, no se valida que sea de tipo `purchase`).
 - No se valida país/compañía del `l10n_latam.document.type` contra la

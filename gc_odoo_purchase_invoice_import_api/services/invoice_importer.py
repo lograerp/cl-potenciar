@@ -293,6 +293,15 @@ class InvoiceImporter:
                 move = self.env['account.move'].with_company(
                     int(target['company_id'])
                 ).sudo().create(move_vals)
+                missing_perceptions = mapper.apply_perception_amounts(
+                    move, normalized.get('perceptions') or [],
+                )
+                if missing_perceptions:
+                    warnings.append(
+                        "Percepciones sin línea de impuesto en la factura (impuestos %s): Odoo no "
+                        "generó la línea, revisar a mano." % ', '.join(map(str, missing_perceptions))
+                    )
+                    has_observations = True
 
                 if attachment_data:
                     attachment = self._create_attachment(move, attachment_data)
@@ -383,6 +392,20 @@ class InvoiceImporter:
                 check('%s.uom_id' % path, 'uom.uom', odoo.get('uom_id'))
             for account_id in (odoo.get('analytic_distribution') or {}).keys():
                 check('%s.analytic_distribution' % path, 'account.analytic.account', account_id)
+
+        for perception in normalized.get('perceptions') or []:
+            path = '%s.odoo_tax_id' % perception['_path']
+            before = len(missing)
+            check(path, 'account.tax', perception.get('odoo_tax_id'))
+            if len(missing) > before:
+                continue
+            tax = self.env['account.tax'].sudo().browse(int(perception['odoo_tax_id']))
+            if tax.type_tax_use != 'purchase':
+                missing.append("%s: el impuesto %s no es de compras (type_tax_use=%r)."
+                               % (path, tax.id, tax.type_tax_use))
+            elif target.get('company_id') and str(tax.company_id.id) != str(target['company_id']).strip():
+                missing.append("%s: el impuesto %s es de otra compañía (%s)."
+                               % (path, tax.id, tax.company_id.id))
 
         return missing
 

@@ -83,6 +83,23 @@ class TestInvoiceImporter(TransactionCase):
             'company_id': cls.company.id,
         })
 
+        # Percepciones sufridas: patrón AR de impuesto fijo 1,00 cuyo importe
+        # real se pisa en la línea de impuesto.
+        cls.tax_perc_iva = cls.env['account.tax'].create({
+            'name': 'Percepción IVA Sufrida Test Import API',
+            'type_tax_use': 'purchase',
+            'amount_type': 'fixed',
+            'amount': 1,
+            'company_id': cls.company.id,
+        })
+        cls.tax_perc_iibb = cls.env['account.tax'].create({
+            'name': 'Percepción IIBB CABA Sufrida Test Import API',
+            'type_tax_use': 'purchase',
+            'amount_type': 'fixed',
+            'amount': 1,
+            'company_id': cls.company.id,
+        })
+
         analytic_plan = cls.env['account.analytic.plan'].search([], limit=1)
         if not analytic_plan:
             analytic_plan = cls.env['account.analytic.plan'].create({'name': 'Plan Test Import API'})
@@ -347,6 +364,127 @@ class TestInvoiceImporter(TransactionCase):
         self.assertEqual(outcome.status, 'created')
         self.assertEqual(outcome.move.state, 'draft')
         self.assertTrue(any('final_state' in warning for warning in outcome.warnings))
+
+    def _payload_with_perceptions(self):
+        payload = self._payload()
+        payload['taxes']['perceptions'] = [
+            {'type': 'iva', 'amount': 3500.00, 'odoo_tax_id': self.tax_perc_iva.id},
+            {'type': 'iibb', 'jurisdiction': 'CABA', 'amount': 6000.00,
+             'odoo_tax_id': self.tax_perc_iibb.id},
+        ]
+        payload['totals']['perceptions_amount'] = 9500.00
+        payload['totals']['total_amount'] = round(15888154.99 + 9500.00, 2)
+        return payload
+
+    # 14. Percepciones -> una línea de impuesto por percepción, con el importe
+    #     del payload, base = neto completo (descuentos incluidos) y total correcto
+    def test_perceptions_are_registered_with_payload_amounts(self):
+        payload = self._payload_with_perceptions()
+        # Primera línea negativa (descuento) y varias unidades:
+        # ni el signo ni la cantidad deben afectar importe ni base.
+        discount = copy.deepcopy(payload['lines'][0])
+        discount.update({'sequence': 0, 'quantity': 1, 'unit_price': -30706.60, 'subtotal': -30706.60})
+        payload['lines'][0].update({'quantity': 2, 'unit_price': 6580706.60, 'subtotal': 13161413.20})
+        payload['lines'].insert(0, discount)
+
+        outcome = self._importer().import_payload(payload)
+
+        self.assertEqual(outcome.status, 'created', outcome.message)
+        move = outcome.move
+        perceptions = self.tax_perc_iva | self.tax_perc_iibb
+        perception_lines = move.line_ids.filtered(lambda l: l.tax_line_id in perceptions)
+        self.assertEqual(len(perception_lines), 2)
+        self.assertEqual(
+            {line.tax_line_id: line.balance for line in perception_lines},
+            {self.tax_perc_iva: 3500.00, self.tax_perc_iibb: 6000.00},
+        )
+        for line in perception_lines:
+            self.assertAlmostEqual(line.tax_base_amount, 13130706.60, places=2)
+        self.assertAlmostEqual(move.amount_total, payload['totals']['total_amount'], places=2)
+        for line in move.invoice_line_ids:
+            self.assertEqual(line.tax_ids, self.tax_21 | perceptions)
+        self._assert_payable_follows_total(move, payload['totals']['total_amount'])
+
+    def _assert_payable_follows_total(self, move, total):
+        """La línea a pagar tiene que acompañar el importe pisado de las
+        percepciones: asiento balanceado y saldo = total del comprobante."""
+        self.assertAlmostEqual(sum(move.line_ids.mapped('balance')), 0.0, places=2)
+        payable = move.line_ids.filtered(lambda l: l.display_type == 'payment_term')
+        self.assertAlmostEqual(abs(sum(payable.mapped('balance'))), total, places=2)
+        self.assertAlmostEqual(move.amount_residual, total, places=2)
+
+    # 14b. Si Odoo genera varias líneas para la misma percepción (impuesto
+    #      analítico + distribuciones distintas) el importe se reparte y cierra
+    def test_perception_split_across_tax_lines_sums_exactly(self):
+        self.tax_perc_iibb.analytic = True
+        other_analytic = self.analytic_account.copy({'name': 'Analítica 2 Test Import API'})
+        payload = self._payload_with_perceptions()
+        second = copy.deepcopy(payload['lines'][0])
+        second['odoo']['analytic_distribution'] = {str(other_analytic.id): 100}
+        second.update({'sequence': 2, 'unit_price': 1000.0, 'subtotal': 1000.0})
+        payload['lines'].append(second)
+        payload['totals']['net_amount'] += 1000.0
+        payload['taxes']['vat'][0]['amount'] += 210.0
+        payload['totals']['vat_amount'] += 210.0
+        payload['totals']['total_amount'] = round(payload['totals']['total_amount'] + 1210.0, 2)
+
+        outcome = self._importer().import_payload(payload)
+
+        self.assertEqual(outcome.status, 'created', outcome.message)
+        iibb_lines = outcome.move.line_ids.filtered(lambda l: l.tax_line_id == self.tax_perc_iibb)
+        self.assertEqual(len(iibb_lines), 2)
+        self.assertAlmostEqual(sum(iibb_lines.mapped('balance')), 6000.00, places=2)
+        self.assertAlmostEqual(outcome.move.amount_total, payload['totals']['total_amount'], places=2)
+
+    # 15. Percepciones en nota de crédito -> mismo importe, signo invertido
+    def test_perceptions_on_refund(self):
+        payload = self._payload_with_perceptions()
+        payload['target']['move_type'] = 'in_refund'
+        payload['document']['odoo']['document_type_id'] = self.env.ref('l10n_ar.dc_a_nc').id
+
+        outcome = self._importer().import_payload(payload)
+
+        self.assertEqual(outcome.status, 'created', outcome.message)
+        self.assertAlmostEqual(outcome.move.amount_total, payload['totals']['total_amount'], places=2)
+        self.assertFalse(outcome.log.has_observations, outcome.warnings)
+        self._assert_payable_follows_total(outcome.move, payload['totals']['total_amount'])
+
+    # 15b. El 1,00 fijo se cancela (1,00 × 1 + 1,00 × -1 = 0): Odoo 16 igual
+    #      deja la línea de impuesto en 0 y la percepción se registra completa
+    def test_perception_registered_when_fixed_amount_cancels_out(self):
+        payload = self._payload_with_perceptions()
+        reverse = copy.deepcopy(payload['lines'][0])
+        reverse.update({'sequence': 2, 'quantity': -1, 'unit_price': 0, 'subtotal': 0})
+        payload['lines'].append(reverse)
+
+        outcome = self._importer().import_payload(payload)
+
+        self.assertEqual(outcome.status, 'created', outcome.message)
+        self.assertFalse(outcome.log.has_observations, outcome.warnings)
+        self._assert_payable_follows_total(outcome.move, payload['totals']['total_amount'])
+
+    # 16b. Percepción con impuesto de ventas -> 400 con el path
+    def test_perception_with_sale_tax_returns_400(self):
+        sale_tax = self.tax_perc_iibb.copy({'name': 'Perc venta Test Import API', 'type_tax_use': 'sale'})
+        payload = self._payload_with_perceptions()
+        payload['taxes']['perceptions'][1]['odoo_tax_id'] = sale_tax.id
+
+        outcome = self._importer().import_payload(payload)
+
+        self.assertEqual(outcome.status, 'validation_error')
+        self.assertTrue(any('no es de compras' in d for d in outcome.details))
+
+    # 16. Percepción con impuesto inexistente -> 400 con el path, nada se crea
+    def test_perception_with_nonexistent_tax_returns_400(self):
+        payload = self._payload_with_perceptions()
+        payload['taxes']['perceptions'][1]['odoo_tax_id'] = 999999999
+        count_before = self._move_count()
+
+        outcome = self._importer().import_payload(payload)
+
+        self.assertEqual(outcome.status, 'validation_error')
+        self.assertEqual(self._move_count(), count_before)
+        self.assertTrue(any('taxes.perceptions[1].odoo_tax_id' in d for d in outcome.details))
 
     # 13. JSON inválido (no parseable) -> log_invalid_json, 400
     def test_invalid_json_body_is_logged(self):

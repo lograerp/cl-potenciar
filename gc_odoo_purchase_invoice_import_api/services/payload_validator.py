@@ -159,6 +159,40 @@ class PayloadValidator:
             if value is not None and not self._is_number(value):
                 errors.append("'totals.%s' debe ser numérico." % field)
 
+        # --- taxes.perceptions ---
+        # Cada percepción con importe != 0 necesita su `odoo_tax_id`: es el
+        # impuesto (normalmente de monto fijo, patrón AR "percepción sufrida")
+        # que InvoiceMapper agrega a la factura y al que le pisa el importe.
+        taxes_block = payload.get('taxes')
+        if taxes_block is not None and not isinstance(taxes_block, dict):
+            errors.append("'taxes' debe ser un objeto.")
+            taxes_block = {}
+        taxes_block = taxes_block or {}
+        perceptions = taxes_block.get('perceptions')
+        normalized_perceptions = []
+        if perceptions is not None and not isinstance(perceptions, list):
+            errors.append("'taxes.perceptions' debe ser un arreglo.")
+        for idx, perception in enumerate(perceptions if isinstance(perceptions, list) else []):
+            path = 'taxes.perceptions[%d]' % idx
+            if not isinstance(perception, dict):
+                errors.append("%s no es un objeto válido." % path)
+                continue
+            amount = perception.get('amount')
+            if amount in (None, ''):
+                errors.append("Falta '%s.amount'." % path)
+                continue
+            if not self._is_number(amount):
+                errors.append("'%s.amount' debe ser numérico." % path)
+                continue
+            if not float(amount):
+                continue
+            if not perception.get('odoo_tax_id'):
+                errors.append(
+                    "Falta '%s.odoo_tax_id' (obligatorio cuando el importe es distinto de 0)." % path
+                )
+                continue
+            normalized_perceptions.append(dict(perception, amount=float(amount), _path=path))
+
         # --- attachment (PDF), validado acá porque es Python puro (base64 + bytes) ---
         attachment_normalized = None
         attachment = payload.get('attachment')
@@ -246,6 +280,13 @@ class PayloadValidator:
         vat_sum = sum(float(v.get('amount') or 0.0) for v in vat_list if isinstance(v, dict))
         _register(*self.evaluate_check('vat_total', vat_amount, vat_sum, tolerance, action_if_exceeded))
 
+        # c2) suma de taxes.perceptions[].amount vs totals.perceptions_amount
+        if normalized_perceptions or perceptions_amount:
+            perceptions_sum = sum(p['amount'] for p in normalized_perceptions)
+            _register(*self.evaluate_check(
+                'perceptions_total', perceptions_amount, perceptions_sum, tolerance, action_if_exceeded,
+            ))
+
         # d) net_amount + vat_amount + perceptions_amount + internal_taxes_amount (de totals)
         #    + exempt_amount + non_taxed_amount (de taxes, no están en totals) vs totals.total_amount
         expected_total = (
@@ -270,6 +311,7 @@ class PayloadValidator:
             'lines': normalized_lines,
             'totals': totals,
             'taxes': taxes,
+            'perceptions': normalized_perceptions,
             'tolerance': tolerance,
             'action_if_exceeded': action_if_exceeded,
             'attachment': attachment_normalized,
