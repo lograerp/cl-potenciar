@@ -93,6 +93,12 @@ class PotenciarAPIController(http.Controller):
                     'error': 'Missing required parameters: database, operation_type_code, amount, date'
                 }
 
+            if data.get('taxes') is not None:
+                return {
+                    'success': False,
+                    'error': 'The "taxes" field is no longer supported. Send taxes as separate API movements with their own operation_type_code.'
+                }
+
             # Validar formato de fecha
             try:
                 self._validate_date(date)
@@ -151,7 +157,7 @@ class PotenciarAPIController(http.Controller):
 
                 # Crear o buscar el partner si es necesario
                 partner = None
-                if partner_vat or any(line.partner_required for line in operation_type.line_ids):
+                if partner_vat or operation_type.partner_required:
                     if not partner_vat:
                         return {
                             'success': False,
@@ -280,6 +286,13 @@ class PotenciarAPIController(http.Controller):
                             })
                             continue
 
+                        if move_data.get('taxes') is not None:
+                            errors.append({
+                                'index': i,
+                                'error': f'Move {i+1}: The "taxes" field is no longer supported. Send taxes as separate API movements with their own operation_type_code.'
+                            })
+                            continue
+
                         # Validar formato de fecha
                         try:
                             self._validate_date(date)
@@ -328,7 +341,7 @@ class PotenciarAPIController(http.Controller):
 
                         # Crear o buscar el partner si es necesario
                         partner = None
-                        if partner_vat or any(line.partner_required for line in operation_type.line_ids):
+                        if partner_vat or operation_type.partner_required:
                             if not partner_vat:
                                 errors.append({
                                     'index': i,
@@ -424,7 +437,7 @@ class PotenciarAPIController(http.Controller):
             # Construir datos del movimiento según el tipo de operación
             move_data = {
                 'name': description or f'{operation_type.name} - {total_amount}',
-                'move_type': operation_type.move_type,
+                'move_type': 'entry',
                 'journal_code': operation_type.journal_id.code if operation_type.journal_id else None,
                 'partner_name': partner.name if partner else None,
                 'partner_vat': partner.vat if partner else None,
@@ -453,60 +466,19 @@ class PotenciarAPIController(http.Controller):
                     'debit': line_amount if line.debit_credit == 'debit' else 0.0,
                     'credit': line_amount if line.debit_credit == 'credit' else 0.0,
                 }
-                
-                # Agregar partner si la línea lo requiere
-                if line.partner_required and partner:
-                    line_data['partner_name'] = partner.name
-                
+
                 # Agregar cuenta analítica si está configurada
                 if line.analytic_account_id:
                     line_data['analytic_account_code'] = line.analytic_account_id.code
-                
+
                 move_data['lines'].append(line_data)
-                
+
                 # Llevar cuenta del balance
                 if line.debit_credit == 'debit':
                     total_processed += line_amount
                 else:
                     total_processed -= line_amount
             
-            # Procesar impuestos del payload: taxes: [{code, amount}, ...]
-            taxes = api_data.get('taxes') or []
-            for tax_entry in taxes:
-                tax_code = tax_entry.get('code')
-                tax_amount = tax_entry.get('amount')
-
-                if not tax_code:
-                    raise ValueError('Tax entry is missing the "code" field')
-                if tax_amount is None:
-                    raise ValueError(f'Tax entry "{tax_code}" is missing the "amount" field')
-
-                tax_amount = float(tax_amount)
-
-                tax_line = operation_type.tax_line_ids.filtered(
-                    lambda l, c=tax_code: l.external_tax_code == c and l.active
-                )
-                if not tax_line:
-                    raise ValueError(
-                        f'Tax code "{tax_code}" is not configured for operation type "{operation_type.code}". '
-                        f'Configure it in the "Mapeo de Impuestos" tab.'
-                    )
-
-                tax_line = tax_line[0]
-                move_data['lines'].append({
-                    'name': f'{tax_line.name} ({tax_code})',
-                    'account_id': tax_line.account_id.id,
-                    'debit': tax_amount if tax_line.debit_credit == 'debit' else 0.0,
-                    'credit': tax_amount if tax_line.debit_credit == 'credit' else 0.0,
-                    'tax_line_id': tax_line.tax_id.id,
-                    'tax_base_amount': total_amount,
-                })
-
-                if tax_line.debit_credit == 'debit':
-                    total_processed += tax_amount
-                else:
-                    total_processed -= tax_amount
-
             # Procesar líneas calculadas (diferencia para balancear el asiento, ya incluye impuestos)
             for line, _ in calculated_lines:
                 line_amount = abs(total_processed)
@@ -525,17 +497,13 @@ class PotenciarAPIController(http.Controller):
                     'debit': debit,
                     'credit': credit,
                 }
-                
-                # Agregar partner si la línea lo requiere
-                if line.partner_required and partner:
-                    line_data['partner_name'] = partner.name
-                
+
                 # Agregar cuenta analítica si está configurada
                 if line.analytic_account_id:
                     line_data['analytic_account_code'] = line.analytic_account_id.code
-                
+
                 move_data['lines'].append(line_data)
-            
+
             # Crear el registro api.account.move
             api_move = self._create_api_move(
                 env, 
@@ -680,10 +648,6 @@ class PotenciarAPIController(http.Controller):
             'credit': credit,
             'analytic_account_code': line_data.get('analytic_account_code'),
         }
-
-        if line_data.get('tax_line_id'):
-            line_vals['tax_line_id'] = line_data['tax_line_id']
-            line_vals['tax_base_amount'] = line_data.get('tax_base_amount', 0.0)
 
         return env['api.account.move.line'].create(line_vals)
     

@@ -53,18 +53,18 @@ class ApiOperationLine(models.Model):
         help='Porcentaje del total cuando el tipo es "Porcentaje del Total"'
     )
     
-    partner_required = fields.Boolean(
-        string='Partner Requerido',
-        default=False,
-        help='Si esta línea requiere un partner específico'
-    )
-    
     analytic_account_id = fields.Many2one(
         'account.analytic.account',
         string='Cuenta Analítica',
         help='Cuenta analítica para esta línea (opcional)'
     )
-    
+
+    tax_id = fields.Many2one(
+        'account.tax',
+        string='Impuesto',
+        help='Impuesto opcional para esta línea'
+    )
+
     active = fields.Boolean(
         string='Activo',
         default=True,

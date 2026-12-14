@@ -2,8 +2,8 @@
   "openapi": "3.0.0",
   "info": {
     "title": "GC Odoo Potenciar API",
-    "description": "\nAPI para la creación de asientos contables en Odoo utilizando tipos de operación predefinidos.\n\n### Autenticación\nTodas las peticiones POST requieren un token OAuth en el header HTTP:\n```\nAuthorization: Bearer <tu_token_oauth>\n```\nEl token se obtiene desde Odoo (campo `oauth_access_token` en `res.users`).\n\n### Tipos de operación\nLos asientos contables se crean basándose en tipos de operación predefinidos que definen:\n- Qué cuentas contables utilizar\n- Si requieren partner o no\n- Cómo calcular los importes de cada línea\n- El tipo de asiento (entry, in_invoice, out_invoice, etc.)\n- El mapeo de códigos de impuesto a cuentas contables\n\n### Impuestos\nSi la operación incluye impuestos, se envían en el campo `taxes` como un array de `{code, amount}`.\nCada código debe estar configurado en la tabla de mapeo del tipo de operación.\n\n### Estados de procesamiento\n- **received**: El movimiento fue recibido y almacenado\n- **done**: El movimiento fue procesado y el asiento contable fue creado\n- **error**: Ocurrió un error durante el procesamiento\n",
-    "version": "1.3.1",
+    "description": "\nAPI para la creación de asientos contables en Odoo utilizando tipos de operación predefinidos.\n\n### Autenticación\nTodas las peticiones POST requieren un token OAuth en el header HTTP:\n```\nAuthorization: Bearer <tu_token_oauth>\n```\nEl token se obtiene desde Odoo (campo `oauth_access_token` en `res.users`).\n\n### Tipos de operación\nLos asientos contables se crean basándose en tipos de operación predefinidos que definen:\n- Qué cuentas contables utilizar\n- Si requieren partner o no\n- Cómo calcular los importes de cada línea\n- El tipo de asiento (entry, in_invoice, out_invoice, etc.)\n\n### Impuestos\nLos impuestos llegan como movimientos API independientes usando su propio `operation_type_code`, igual que cualquier otro movimiento.\n\n### Estados de procesamiento\n- **received**: El movimiento fue recibido y almacenado\n- **done**: El movimiento fue procesado y el asiento contable fue creado\n- **error**: Ocurrió un error durante el procesamiento\n",
+    "version": "1.4.0",
     "contact": {
       "name": "Gauchocode",
       "url": "https://gauchocode.com"
@@ -25,7 +25,7 @@
       "post": {
         "tags": ["Account Moves"],
         "summary": "Crear un asiento contable",
-        "description": "Crea un asiento contable basado en un tipo de operación predefinido. Los impuestos son opcionales y se envían como un array de `{code, amount}`. Cada código de impuesto debe estar configurado en el mapeo del tipo de operación.",
+        "description": "Crea un asiento contable basado en un tipo de operación predefinido.",
         "security": [{"BearerAuth": []}],
         "requestBody": {
           "required": true,
@@ -36,8 +36,8 @@
               },
               "examples": {
                 "cobro_simple": {
-                  "summary": "Cobro de billetera sin impuestos",
-                  "description": "Acreditación de fondos desde la billetera, sin retenciones ni IVA (operación exenta).",
+                  "summary": "Cobro de billetera",
+                  "description": "Acreditación de fondos desde la billetera.",
                   "value": {
                     "database": "potenciar_prod",
                     "operation_type_code": "CRED_BILLETERA",
@@ -49,46 +49,9 @@
                     "description": "Acreditación fondos billetera - Ciclo 20/05/2026"
                   }
                 },
-                "venta_con_iva_e_iibb": {
-                  "summary": "Venta con IVA 21% e IIBB CABA",
-                  "description": "Operación de venta sujeta a IVA 21% e Ingresos Brutos CABA 3%.",
-                  "value": {
-                    "database": "potenciar_prod",
-                    "operation_type_code": "VTA_BILLETERA",
-                    "amount": 10000.00,
-                    "date": "2026-05-20",
-                    "partner_vat": "30712345678",
-                    "partner_name": "Comercial del Sur S.R.L.",
-                    "external_reference": "BIL-20260520-001055",
-                    "description": "Venta productos - Factura B 0001-00004823",
-                    "taxes": [
-                      {"code": "IVA_21", "amount": 2100.00},
-                      {"code": "IIBB_CABA", "amount": 300.00}
-                    ]
-                  }
-                },
-                "comision_con_multiples_impuestos": {
-                  "summary": "Comisión con IVA 21%, IIBB BA y retención Ganancias",
-                  "description": "Débito de comisión de plataforma con todos los impuestos aplicables.",
-                  "value": {
-                    "database": "potenciar_prod",
-                    "operation_type_code": "COMIS_BILLETERA",
-                    "amount": 1200.00,
-                    "date": "2026-05-20",
-                    "partner_vat": "30500012345",
-                    "partner_name": "Potenciar Pagos S.A.",
-                    "external_reference": "BIL-20260520-COMIS-0089",
-                    "description": "Comisión plataforma mayo 2026",
-                    "taxes": [
-                      {"code": "IVA_21", "amount": 252.00},
-                      {"code": "IIBB_BA", "amount": 36.00},
-                      {"code": "GANANCIAS_RET", "amount": 60.00}
-                    ]
-                  }
-                },
                 "ajuste_sin_partner": {
                   "summary": "Ajuste contable sin partner",
-                  "description": "Asiento de ajuste interno que no requiere partner (tipo de operación configurado sin partner_required).",
+                  "description": "Asiento de ajuste interno que no requiere partner.",
                   "value": {
                     "database": "potenciar_prod",
                     "operation_type_code": "AJUSTE_INTERNO",
@@ -143,7 +106,7 @@
             }
           },
           "200_error": {
-            "description": "Error de negocio (token inválido, tipo de operación no encontrado, código de impuesto no configurado, etc.)",
+            "description": "Error de negocio (token inválido, tipo de operación no encontrado, etc.)",
             "content": {
               "application/json": {
                 "schema": {
@@ -171,11 +134,11 @@
                       "error": "Operation type \"CRED_BILLETERA\" not found for company 1 in database potenciar_prod"
                     }
                   },
-                  "tax_error": {
-                    "summary": "Código de impuesto no configurado",
+                  "taxes_deprecated": {
+                    "summary": "Campo taxes no soportado",
                     "value": {
                       "success": false,
-                      "error": "Tax code \"IIBB_CABA\" is not configured for operation type \"VTA_BILLETERA\". Configure it in the \"Mapeo de Impuestos\" tab."
+                      "error": "The \"taxes\" field is no longer supported. Send taxes as separate API movements with their own operation_type_code."
                     }
                   },
                   "duplicate_ref": {
@@ -197,7 +160,7 @@
       "post": {
         "tags": ["Account Moves"],
         "summary": "Crear múltiples asientos contables",
-        "description": "Crea múltiples asientos contables en una sola llamada (máximo 100). Cada ítem del array puede incluir su propio array de `taxes`. Los errores parciales no detienen el procesamiento del resto.",
+        "description": "Crea múltiples asientos contables en una sola llamada (máximo 100). Los errores parciales no detienen el procesamiento del resto.",
         "security": [{"BearerAuth": []}],
         "requestBody": {
           "required": true,
@@ -208,8 +171,8 @@
               },
               "examples": {
                 "ciclo_diario": {
-                  "summary": "Cierre de ciclo diario (3 operaciones mixtas)",
-                  "description": "Ejemplo real de un cierre de ciclo: créditos de billetera, débito de comisión con impuestos y un ajuste interno.",
+                  "summary": "Cierre de ciclo diario (3 operaciones)",
+                  "description": "Ejemplo real de un cierre de ciclo: créditos de billetera, débito de comisión y un ajuste interno.",
                   "value": {
                     "database": "potenciar_prod",
                     "moves": [
@@ -229,11 +192,7 @@
                         "partner_vat": "30712345678",
                         "partner_name": "Comercial del Sur S.R.L.",
                         "external_reference": "BIL-20260520-001055",
-                        "description": "Venta productos - Factura B 0001-00004823",
-                        "taxes": [
-                          {"code": "IVA_21", "amount": 1764.00},
-                          {"code": "IIBB_BA", "amount": 252.00}
-                        ]
+                        "description": "Venta productos - Factura B 0001-00004823"
                       },
                       {
                         "operation_type_code": "COMIS_BILLETERA",
@@ -242,11 +201,7 @@
                         "partner_vat": "30500012345",
                         "partner_name": "Potenciar Pagos S.A.",
                         "external_reference": "BIL-20260520-COMIS-0089",
-                        "description": "Comisión plataforma mayo 2026",
-                        "taxes": [
-                          {"code": "IVA_21", "amount": 121.80},
-                          {"code": "GANANCIAS_RET", "amount": 29.00}
-                        ]
+                        "description": "Comisión plataforma mayo 2026"
                       }
                     ]
                   }
@@ -364,7 +319,7 @@
                       "errors": [
                         {
                           "index": 1,
-                          "error": "Tax code \"IIBB_BA\" is not configured for operation type \"VTA_BILLETERA\". Configure it in the \"Mapeo de Impuestos\" tab."
+                          "error": "Operation type \"VTA_BILLETERA\" not found or inactive"
                         }
                       ],
                       "authenticated_user": "billetera_api"
@@ -460,23 +415,6 @@
       }
     },
     "schemas": {
-      "TaxEntry": {
-        "type": "object",
-        "required": ["code", "amount"],
-        "properties": {
-          "code": {
-            "type": "string",
-            "description": "Código de impuesto según el mapeo configurado en el tipo de operación",
-            "example": "IVA_21"
-          },
-          "amount": {
-            "type": "number",
-            "format": "float",
-            "description": "Monto del impuesto",
-            "example": 210.0
-          }
-        }
-      },
       "CreateAccountMoveRequest": {
         "type": "object",
         "required": ["database", "operation_type_code", "amount", "date"],
@@ -492,7 +430,7 @@
           "amount": {
             "type": "number",
             "format": "float",
-            "description": "Importe base de la operación (sin impuestos)"
+            "description": "Importe de la operación"
           },
           "date": {
             "type": "string",
@@ -514,13 +452,6 @@
           "description": {
             "type": "string",
             "description": "Descripción de la operación (opcional)"
-          },
-          "taxes": {
-            "type": "array",
-            "description": "Impuestos a registrar en el asiento. Cada código debe estar configurado en el mapeo del tipo de operación.",
-            "items": {
-              "$ref": "#/components/schemas/TaxEntry"
-            }
           }
         }
       },
@@ -578,7 +509,7 @@
           "amount": {
             "type": "number",
             "format": "float",
-            "description": "Importe base de la operación (sin impuestos)"
+            "description": "Importe de la operación"
           },
           "date": {
             "type": "string",
@@ -600,13 +531,6 @@
           "description": {
             "type": "string",
             "description": "Descripción de la operación (opcional)"
-          },
-          "taxes": {
-            "type": "array",
-            "description": "Impuestos a registrar en este asiento",
-            "items": {
-              "$ref": "#/components/schemas/TaxEntry"
-            }
           }
         }
       },

@@ -15,7 +15,7 @@ class ApiOperationType(models.Model):
     
     code = fields.Char(
         string='Código',
-        required=True,
+        copy=False,
         help='Código único para identificar el tipo de operación'
     )
     
@@ -31,17 +31,6 @@ class ApiOperationType(models.Model):
         help='Diario contable que se utilizará para crear los asientos'
     )
     
-    move_type = fields.Selection([
-        ('entry', 'Asiento Manual'),
-        ('out_invoice', 'Factura de Cliente'),
-        ('out_refund', 'Nota de Crédito de Cliente'),
-        ('in_invoice', 'Factura de Proveedor'),
-        ('in_refund', 'Nota de Crédito de Proveedor'),
-        ('out_receipt', 'Recibo de Venta'),
-        ('in_receipt', 'Recibo de Compra')
-    ], string='Tipo de Movimiento', required=True, default='entry',
-       help='Tipo de movimiento contable que se creará')
-    
     line_ids = fields.One2many(
         'api.operation.line',
         'operation_type_id',
@@ -49,13 +38,12 @@ class ApiOperationType(models.Model):
         help='Líneas que definen las cuentas contables y movimientos'
     )
 
-    tax_line_ids = fields.One2many(
-        'api.operation.tax.line',
-        'operation_type_id',
-        string='Mapeo de Impuestos',
-        help='Mapeo de códigos de impuesto externos a cuentas contables',
+    partner_required = fields.Boolean(
+        string='Partner Requerido',
+        default=False,
+        help='Si está activo, el campo partner_vat es obligatorio en el payload de la API'
     )
-    
+
     active = fields.Boolean(
         string='Activo',
         default=True,
@@ -80,6 +68,16 @@ class ApiOperationType(models.Model):
         for record in self:
             if not record.line_ids:
                 raise ValidationError(_('Debe definir al menos una línea de operación.'))
+
+    def copy(self, default=None):
+        default = dict(default or {})
+        default['code'] = False
+        default.setdefault('name', _('%s (copia)') % self.name)
+        default['line_ids'] = [
+            (0, 0, {k: v for k, v in line.copy_data()[0].items() if k != 'operation_type_id'})
+            for line in self.with_context(active_test=False).line_ids
+        ]
+        return super().copy(default)
 
     def name_get(self):
         result = []

@@ -19,12 +19,6 @@ class ApiAccountMove(models.Model):
                                    help='External system reference or identifier')
     move_type = fields.Selection([
         ('entry', 'Journal Entry'),
-        ('out_invoice', 'Customer Invoice'),
-        ('out_refund', 'Customer Credit Note'),
-        ('in_invoice', 'Vendor Bill'),
-        ('in_refund', 'Vendor Credit Note'),
-        ('out_receipt', 'Sales Receipt'),
-        ('in_receipt', 'Purchase Receipt'),
     ], string='Type', required=True, default='entry')
     
     # Datos originales del API
@@ -170,19 +164,14 @@ class ApiAccountMove(models.Model):
     def _get_journal(self):
         """Buscar el journal basado en el código"""
         if not self.journal_code:
-            # Journal por defecto según el tipo
             domain = [('type', '=', 'general')]
-            if self.move_type in ['out_invoice', 'out_refund']:
-                domain = [('type', '=', 'sale')]
-            elif self.move_type in ['in_invoice', 'in_refund']:
-                domain = [('type', '=', 'purchase')]
         else:
             domain = [('code', '=', self.journal_code)]
-        
+
         journal = self.env['account.journal'].search(domain, limit=1)
         if not journal:
             raise ValidationError(_('Journal not found with code: %s') % self.journal_code)
-        
+
         return journal
     
     def _prepare_move_lines(self):
@@ -199,9 +188,6 @@ class ApiAccountMove(models.Model):
                 'credit': line.credit,
                 'partner_id': partner_id,
             }
-            if line.tax_line_id:
-                line_data['tax_line_id'] = line.tax_line_id.id
-                line_data['tax_base_amount'] = line.tax_base_amount
             vals = (0, 0, line_data)
             line_vals.append(vals)
 
@@ -256,20 +242,6 @@ class ApiAccountMoveLine(models.Model):
     
     # Campos adicionales opcionales
     analytic_account_code = fields.Char(string='Analytic Account Code')
-
-    # Vinculación con el sistema de impuestos de Odoo
-    tax_line_id = fields.Many2one(
-        'account.tax',
-        string='Impuesto',
-        help='Si esta línea representa un impuesto, vincula al account.tax correspondiente '
-             'para que aparezca en los reportes fiscales de Odoo.',
-    )
-    tax_base_amount = fields.Float(
-        string='Base Imponible',
-        digits='Account',
-        help='Importe base sobre el que se calculó este impuesto. '
-             'Requerido para los reportes de IVA y retenciones.',
-    )
 
     def _get_account_id(self):
         """Obtener el ID de la cuenta - ahora es directo"""

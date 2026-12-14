@@ -10,7 +10,6 @@
                 <field name="code"/>
                 <field name="name"/>
                 <field name="journal_id"/>
-                <field name="move_type"/>
                 <field name="company_id" groups="base.group_multi_company"/>
                 <field name="active"/>
             </tree>
@@ -43,7 +42,7 @@
                         <group>
                             <field name="code"/>
                             <field name="journal_id"/>
-                            <field name="move_type"/>
+                            <field name="partner_required"/>
                         </group>
                         <group>
                             <field name="company_id" groups="base.group_multi_company"/>
@@ -62,29 +61,13 @@
                                     <field name="debit_credit"/>
                                     <field name="amount_type"/>
                                     <field name="percentage" attrs="{'invisible': [('amount_type', '!=', 'percentage')], 'required': [('amount_type', '=', 'percentage')]}"/>
-                                    <field name="partner_required"/>
                                     <field name="analytic_account_id" optional="hide"/>
+                                    <field name="tax_id" optional="show"/>
                                     <field name="active"/>
                                 </tree>
                             </field>
                         </page>
-                        <page string="Mapeo de Impuestos" name="taxes">
-                            <p class="text-muted">
-                                Configurá el mapeo entre los códigos de impuesto que envía la billetera
-                                y las cuentas contables donde se registrarán. El payload de la API debe
-                                incluir <code>taxes: [{code, amount}]</code> con estos mismos códigos.
-                            </p>
-                            <field name="tax_line_ids">
-                                <tree editable="bottom">
-                                    <field name="external_tax_code" string="Código Externo"/>
-                                    <field name="name" string="Nombre del Impuesto"/>
-                                    <field name="tax_id" string="Impuesto Odoo"/>
-                                    <field name="account_id"/>
-                                    <field name="debit_credit"/>
-                                    <field name="active"/>
-                                </tree>
-                            </field>
-                        </page>
+
                     </notebook>
                 </sheet>
             </form>
@@ -106,11 +89,20 @@
                 <separator/>
                 <group expand="0" string="Group By">
                     <filter name="group_journal" string="Diario" context="{'group_by': 'journal_id'}"/>
-                    <filter name="group_move_type" string="Tipo de Movimiento" context="{'group_by': 'move_type'}"/>
                     <filter name="group_company" string="Compañía" context="{'group_by': 'company_id'}" groups="base.group_multi_company"/>
                 </group>
             </search>
         </field>
+    </record>
+
+    <!-- Server action: Duplicar desde lista -->
+    <record id="action_duplicate_api_operation_type" model="ir.actions.server">
+        <field name="name">Duplicar</field>
+        <field name="model_id" ref="model_api_operation_type"/>
+        <field name="binding_model_id" ref="model_api_operation_type"/>
+        <field name="binding_view_types">list</field>
+        <field name="state">code</field>
+        <field name="code">for record in records: record.copy()</field>
     </record>
 
     <!-- Acción para Tipos de Operación -->
@@ -184,11 +176,10 @@
                             <field name="percentage" attrs="{'invisible': [('amount_type', '!=', 'percentage')], 'required': [('amount_type', '=', 'percentage')]}"/>
                         </group>
                         <group>
-                            <field name="partner_required"/>
                             <field name="analytic_account_id"/>
                         </group>
                     </group>
-                    
+
                 </sheet>
             </form>
         </field>

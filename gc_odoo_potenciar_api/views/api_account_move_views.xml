@@ -89,8 +89,6 @@
                                     <field name="account_id"/>
                                     <field name="debit" sum="Total Debe"/>
                                     <field name="credit" sum="Total Haber"/>
-                                    <field name="tax_line_id" optional="show"/>
-                                    <field name="tax_base_amount" optional="hide"/>
                                     <field name="analytic_account_code" optional="hide"/>
                                 </tree>
                             </field>
@@ -158,8 +156,6 @@
                 <field name="account_id"/>
                 <field name="debit"/>
                 <field name="credit"/>
-                <field name="tax_line_id" optional="show"/>
-                <field name="tax_base_amount" optional="hide"/>
                 <field name="analytic_account_code" optional="hide"/>
             </tree>
         </field>
@@ -185,10 +181,6 @@
                         </group>
                     </group>
                     <group>
-                        <group>
-                            <field name="tax_line_id"/>
-                            <field name="tax_base_amount" attrs="{'invisible': [('tax_line_id', '=', False)]}"/>
-                        </group>
                         <group>
                             <field name="analytic_account_code"/>
                         </group>

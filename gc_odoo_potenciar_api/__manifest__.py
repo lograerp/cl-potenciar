@@ -1,6 +1,6 @@
 {
     'name': 'GC Odoo Potenciar API',
-    'version': '16.0.2.2.3',  # Eliminación de endpoint legacy
+    'version': '16.0.2.2.5',
     'category': 'Accounting/Accounting',
     'summary': 'API endpoint for receiving account moves and creating them in Odoo with OAuth support and Swagger documentation',
     'description': """
