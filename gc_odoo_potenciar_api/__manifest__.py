@@ -1,6 +1,6 @@
 {
     'name': 'GC Odoo Potenciar API',
-    'version': '16.0.2.2.5',
+    'version': '16.0.2.2.6',
     'category': 'Accounting/Accounting',
     'summary': 'API endpoint for receiving account moves and creating them in Odoo with OAuth support and Swagger documentation',
     'description': """
@@ -36,12 +36,14 @@ Accede a /api/v1/docs para ver la documentación completa e interactiva.
     'depends': [
         'base',
         'account',
+        'l10n_ar',  # Plan contable usado por los tipos de operación iniciales
         'web',
         'auth_oauth',  # Para soporte OAuth usando el módulo nativo de Odoo
     ],
 
     'data': [
         'security/ir.model.access.csv',
+        'data/api_operation_type_data.xml',
         'views/api_account_move_views.xml',
         'views/api_operation_type_views.xml',
         'views/menu_views.xml',

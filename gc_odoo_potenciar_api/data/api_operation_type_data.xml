@@ -1,0 +1,856 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+        Tipos de operación iniciales.
+
+        noupdate="1" + forcecreate="0": los registros se crean SOLO al instalar
+        el módulo. Al actualizarlo no se crean ni se pisan, para no chocar con
+        los tipos, cuentas y diario ya cargados a mano en bases existentes.
+
+        Requiere el plan contable argentino "Responsable Inscripto" (l10n_ar)
+        cargado en la compañía principal (id 1).
+    -->
+    <data noupdate="1">
+
+        <!-- Cuentas que no vienen en el plan de l10n_ar -->
+        <record id="account_banco_coinag_cr_ars" model="account.account" forcecreate="0">
+            <field name="code">1.1.1.02.005</field>
+            <field name="name">Banco Coinag CR ARS</field>
+            <field name="account_type">asset_cash</field>
+            <field name="company_id" ref="base.main_company"/>
+        </record>
+        <record id="account_banco_coinag_ci_ars" model="account.account" forcecreate="0">
+            <field name="code">1.1.1.02.006</field>
+            <field name="name">Banco Coinag CI ARS</field>
+            <field name="account_type">asset_cash</field>
+            <field name="company_id" ref="base.main_company"/>
+        </record>
+        <record id="account_brisbane_recaudadora" model="account.account" forcecreate="0">
+            <field name="code">2.1.1.01.015</field>
+            <field name="name">Brisbane Recaudadora</field>
+            <field name="account_type">liability_payable</field>
+            <field name="reconcile" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+        </record>
+        <record id="account_impuesto_credito_a_pagar" model="account.account" forcecreate="0">
+            <field name="code">2.1.3.05.010</field>
+            <field name="name">Impuesto al Credito a Pagar</field>
+            <field name="account_type">liability_payable</field>
+            <field name="reconcile" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+        </record>
+        <record id="account_impuesto_debito_a_pagar" model="account.account" forcecreate="0">
+            <field name="code">2.1.3.05.012</field>
+            <field name="name">Impuesto al Debito a Pagar</field>
+            <field name="account_type">liability_payable</field>
+            <field name="reconcile" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+        </record>
+        <record id="account_servicios_mantenimiento_cuenta" model="account.account" forcecreate="0">
+            <field name="code">4.1.1.01.030</field>
+            <field name="name">Servicios por Mantenimiento de Cuenta</field>
+            <field name="account_type">income</field>
+            <field name="company_id" ref="base.main_company"/>
+        </record>
+
+        <!-- Diario -->
+        <record id="journal_brisbane_recaudadora" model="account.journal" forcecreate="0">
+            <field name="name">Brisbane Recaudadora</field>
+            <field name="code">BRISB</field>
+            <field name="type">general</field>
+            <field name="company_id" ref="base.main_company"/>
+        </record>
+
+        <!-- Tipos de operación -->
+        <record id="operation_type_01" model="api.operation.type" forcecreate="0">
+            <field name="code">01</field>
+            <field name="name">Cash-In</field>
+            <field name="description">Un cliente pone plata en la billetera (De todas las formas posibles de fondeo)</field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'Cash-In', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 11, 'name': 'Cash-In', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_02" model="api.operation.type" forcecreate="0">
+            <field name="code">02</field>
+            <field name="name">Cash-Out</field>
+            <field name="description">Un cliente saca plata en la billetera (De todas las formas posibles de extraccion)</field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'Cash-Out', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 10, 'name': 'Cash-Out', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_03" model="api.operation.type" forcecreate="0">
+            <field name="code">03</field>
+            <field name="name">IDB</field>
+            <field name="description">Retencion de Impuesto al Debito Bancario</field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'IDB', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_impuesto_debito_a_pagar')}),
+                (0, 0, {'sequence': 10, 'name': 'IDB', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 11, 'name': 'IDB', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 12, 'name': 'IDB', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_04" model="api.operation.type" forcecreate="0">
+            <field name="code">04</field>
+            <field name="name">ICB</field>
+            <field name="description">Retencion de Impuesto al Credito Bancario</field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'ICB', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_impuesto_credito_a_pagar')}),
+                (0, 0, {'sequence': 10, 'name': 'ICB', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 11, 'name': 'ICB', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 12, 'name': 'ICB', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_05" model="api.operation.type" forcecreate="0">
+            <field name="code">05</field>
+            <field name="name">RSircupa 901</field>
+            <field name="description">Son Retenciones o Percepciones de Ingresos Brutos de CABA. (NO Adherida a SIRCUPA, posee parametros diferentes, se ingresa por ARCIBA)</field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 901', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('l10n_ar.1_ri_retencion_iibb_caba_aplicada')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 901', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 11, 'name': 'RSircupa 901', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 12, 'name': 'RSircupa 901', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_06" model="api.operation.type" forcecreate="0">
+            <field name="code">06</field>
+            <field name="name">RSircupa 902</field>
+            <field name="description">Son Retenciones o Percepciones de Ingresos Brutos de ARBA. (Adherida a SIRCUPA) </field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 902', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('l10n_ar.1_ri_retencion_iibb_ba_aplicada')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 902', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 11, 'name': 'RSircupa 902', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 12, 'name': 'RSircupa 902', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_07" model="api.operation.type" forcecreate="0">
+            <field name="code">07</field>
+            <field name="name">RSircupa 903</field>
+            <field name="description">Son Retenciones o Percepciones de Ingresos Brutos de La Pampa. (Adherida a SIRCUPA) </field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 903', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('l10n_ar.1_base_retencion_iibb_ca_sufrida')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 903', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 903', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 903', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_08" model="api.operation.type" forcecreate="0">
+            <field name="code">08</field>
+            <field name="name">RSircupa 904</field>
+            <field name="description">Son Retenciones o Percepciones de Ingresos Brutos de Cordoba. (Adherida a SIRCUPA) </field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 904', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('l10n_ar.1_base_retencion_iibb_co_sufrida')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 904', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 904', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 904', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_09" model="api.operation.type" forcecreate="0">
+            <field name="code">09</field>
+            <field name="name">RSircupa 905</field>
+            <field name="description">Son Retenciones o Percepciones de Ingresos Brutos de Corrientes. (Adherida a SIRCUPA) </field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 905', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('l10n_ar.1_base_retencion_iibb_rr_sufrida')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 905', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 905', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 905', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_10" model="api.operation.type" forcecreate="0">
+            <field name="code">10</field>
+            <field name="name">RSircupa 906</field>
+            <field name="description">Son Retenciones o Percepciones de Ingresos Brutos de Chaco. (Adherida a SIRCUPA) </field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 906', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('l10n_ar.1_ri_retencion_iibb_ha_aplicada')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 906', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 906', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 906', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_11" model="api.operation.type" forcecreate="0">
+            <field name="code">11</field>
+            <field name="name">RSircupa 907</field>
+            <field name="description">Son Retenciones o Percepciones de Ingresos Brutos de Chubut. (Adherida a SIRCUPA) </field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 907', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('l10n_ar.1_ri_retencion_iibb_ct_aplicada')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 907', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 907', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 907', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_12" model="api.operation.type" forcecreate="0">
+            <field name="code">12</field>
+            <field name="name">RSircupa 908</field>
+            <field name="description">Son Retenciones o Percepciones de Ingresos Brutos de Entre Rios. (Adherida a SIRCUPA) </field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 908', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('l10n_ar.1_ri_retencion_iibb_er_aplicada')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 908', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 908', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 908', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_13" model="api.operation.type" forcecreate="0">
+            <field name="code">13</field>
+            <field name="name">RSircupa 909</field>
+            <field name="description">Son Retenciones o Percepciones de Ingresos Brutos de Formosa. (Adherida a SIRCUPA) </field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 909', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('l10n_ar.1_ri_retencion_iibb_fo_aplicada')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 909', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 909', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 909', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_14" model="api.operation.type" forcecreate="0">
+            <field name="code">14</field>
+            <field name="name">RSircupa 910</field>
+            <field name="description">Son Retenciones o Percepciones de Ingresos Brutos de Jujuy. (Adherida a SIRCUPA) </field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 910', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('l10n_ar.1_ri_retencion_iibb_ju_aplicada')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 910', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 910', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 910', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_15" model="api.operation.type" forcecreate="0">
+            <field name="code">15</field>
+            <field name="name">RSircupa 911</field>
+            <field name="description">Son Retenciones o Percepciones de Ingresos Brutos de La Pampa. (NO Adherida a SIRCUPA, posee parametros diferentes)</field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 911', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('l10n_ar.1_ri_retencion_iibb_lp_aplicada')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 911', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 911', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 911', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_16" model="api.operation.type" forcecreate="0">
+            <field name="code">16</field>
+            <field name="name">RSircupa 912</field>
+            <field name="description">Son Retenciones o Percepciones de Ingresos Brutos de La Rioja. (Adherida a SIRCUPA) </field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 912', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('l10n_ar.1_ri_retencion_iibb_lr_aplicada')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 912', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 912', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 912', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_17" model="api.operation.type" forcecreate="0">
+            <field name="code">17</field>
+            <field name="name">RSircupa 913</field>
+            <field name="description">Son Retenciones o Percepciones de Ingresos Brutos de Mendoza. (Adherida a SIRCUPA) </field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 913', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('l10n_ar.1_ri_retencion_iibb_za_aplicada')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 913', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 913', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 913', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_18" model="api.operation.type" forcecreate="0">
+            <field name="code">18</field>
+            <field name="name">RSircupa 914</field>
+            <field name="description">Son Retenciones o Percepciones de Ingresos Brutos de Misiones. (Adherida a SIRCUPA) </field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 914', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('l10n_ar.1_ri_retencion_iibb_mi_aplicada')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 914', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 914', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 914', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_19" model="api.operation.type" forcecreate="0">
+            <field name="code">19</field>
+            <field name="name">RSircupa 915</field>
+            <field name="description">Son Retenciones o Percepciones de Ingresos Brutos de Neuquen. (Adherida a SIRCUPA) </field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 915', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('l10n_ar.1_ri_retencion_iibb_ne_aplicada')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 915', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 915', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 915', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_20" model="api.operation.type" forcecreate="0">
+            <field name="code">20</field>
+            <field name="name">RSircupa 916</field>
+            <field name="description">Son Retenciones o Percepciones de Ingresos Brutos de Rio Negro. (Adherida a SIRCUPA) </field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 916', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('l10n_ar.1_ri_retencion_iibb_rn_aplicada')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 916', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 916', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 916', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_21" model="api.operation.type" forcecreate="0">
+            <field name="code">21</field>
+            <field name="name">RSircupa 917</field>
+            <field name="description">Son Retenciones o Percepciones de Ingresos Brutos de Salta. (Adherida a SIRCUPA) </field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 917', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('l10n_ar.1_ri_retencion_iibb_sa_aplicada')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 917', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 917', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 917', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_22" model="api.operation.type" forcecreate="0">
+            <field name="code">22</field>
+            <field name="name">RSircupa 918</field>
+            <field name="description">Son Retenciones o Percepciones de Ingresos Brutos de San Juan. (Adherida a SIRCUPA) </field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 918', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('l10n_ar.1_ri_retencion_iibb_nn_aplicada')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 918', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 918', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 918', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_23" model="api.operation.type" forcecreate="0">
+            <field name="code">23</field>
+            <field name="name">RSircupa 919</field>
+            <field name="description">Son Retenciones o Percepciones de Ingresos Brutos de San Luis. (Adherida a SIRCUPA) </field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 919', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('l10n_ar.1_ri_retencion_iibb_sl_aplicada')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 919', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 919', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 919', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_24" model="api.operation.type" forcecreate="0">
+            <field name="code">24</field>
+            <field name="name">RSircupa 920</field>
+            <field name="description">Son Retenciones o Percepciones de Ingresos Brutos de Santa Cruz. (Adherida a SIRCUPA) </field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 920', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('l10n_ar.1_ri_retencion_iibb_az_aplicada')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 920', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 920', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 920', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_25" model="api.operation.type" forcecreate="0">
+            <field name="code">25</field>
+            <field name="name">RSircupa 921</field>
+            <field name="description">Son Retenciones o Percepciones de Ingresos Brutos de Santa Fe. (NO Adherida a SIRCUPA, posee parametros diferentes)</field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 921', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('l10n_ar.1_ri_retencion_iibb_sf_aplicada')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 921', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 921', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 921', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_26" model="api.operation.type" forcecreate="0">
+            <field name="code">26</field>
+            <field name="name">RSircupa 922</field>
+            <field name="description">Son Retenciones o Percepciones de Ingresos Brutos de Santiago del Estero. (Adherida a SIRCUPA) </field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 922', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('l10n_ar.1_ri_retencion_iibb_se_aplicada')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 922', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 922', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 922', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_27" model="api.operation.type" forcecreate="0">
+            <field name="code">27</field>
+            <field name="name">RSircupa 923</field>
+            <field name="description">Son Retenciones o Percepciones de Ingresos Brutos de Tierra del Fuego. (Adherida a SIRCUPA) </field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 923', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('l10n_ar.1_ri_retencion_iibb_tf_aplicada')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 923', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 923', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 923', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_28" model="api.operation.type" forcecreate="0">
+            <field name="code">28</field>
+            <field name="name">RSircupa 924</field>
+            <field name="description">Son Retenciones o Percepciones de Ingresos Brutos de Tucuamn. (NO Adherida a SIRCUPA, tiene parametros distintos y se ingresa por un aplicativo provincial) </field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 924', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('l10n_ar.1_ri_retencion_iibb_tn_aplicada')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 924', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 924', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 10, 'name': 'RSircupa 924', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_29" model="api.operation.type" forcecreate="0">
+            <field name="code">29</field>
+            <field name="name">Fee CC</field>
+            <field name="description">Cobro de Comision por Mantenimiento al cliente. A partir del 01/07/2026 es obligatorio emitir un comprobante validado por AFIP. Para las billeteras virtuales se estaba barajando hacer un comprobante nuevo. No hay nada definido aun.  (EN EL CASO DE AXISTIR, FALTARIA AGREGAR LA TRANSFERENCIA DE  LA RECAUDADORA AL BANCO DE QWERTY GENUINO) </field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'Comi', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_servicios_mantenimiento_cuenta')}),
+                (0, 0, {'sequence': 11, 'name': 'Comi', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 12, 'name': 'Comi', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('l10n_ar.1_ri_iva_debito_fiscal')}),
+            ]"/>
+        </record>
+        <record id="operation_type_30" model="api.operation.type" forcecreate="0">
+            <field name="code">30</field>
+            <field name="name">Ret IG</field>
+            <field name="description">Retencion del Impuesto a las Ganancias, podria aplicarse en caso de que la cuente remunere a determinados sujetos empresas</field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'Ret IG', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('l10n_ar.1_ri_retencion_ganancias_aplicada')}),
+                (0, 0, {'sequence': 10, 'name': 'Ret IG', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 10, 'name': 'Ret IG', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 10, 'name': 'Ret IG', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_31" model="api.operation.type" forcecreate="0">
+            <field name="code">31</field>
+            <field name="name">Perc IG</field>
+            <field name="description">Percepcion del Impuesto a las Ganancias, podria aplicarse en caso de que la cuente remunere a determinados sujetos empresas</field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'Perc IG', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('l10n_ar.1_ri_percepcion_ganancias_aplicada')}),
+                (0, 0, {'sequence': 10, 'name': 'Perc IG', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 10, 'name': 'Perc IG', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 10, 'name': 'Perc IG', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_32" model="api.operation.type" forcecreate="0">
+            <field name="code">32</field>
+            <field name="name">PSircupa 901</field>
+            <field name="description">Son Retenciones o Percepciones de Ingresos Brutos de CABA. (NO Adherida a SIRCUPA, posee parametros diferentes, se ingresa por ARCIBA)</field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 901', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('l10n_ar.1_ri_percepcion_iibb_caba_aplicada')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 901', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 11, 'name': 'PSircupa 901', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 12, 'name': 'PSircupa 901', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_33" model="api.operation.type" forcecreate="0">
+            <field name="code">33</field>
+            <field name="name">PSircupa 902</field>
+            <field name="description">Son Retenciones o Percepciones de Ingresos Brutos de ARBA. (Adherida a SIRCUPA) </field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 902', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('l10n_ar.1_ri_percepcion_iibb_ba_aplicada')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 902', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 11, 'name': 'PSircupa 902', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 12, 'name': 'PSircupa 902', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_34" model="api.operation.type" forcecreate="0">
+            <field name="code">34</field>
+            <field name="name">PSircupa 903</field>
+            <field name="description">Son Retenciones o Percepciones de Ingresos Brutos de La Pampa. (Adherida a SIRCUPA) </field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 903', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('l10n_ar.1_ri_percepcion_iibb_ca_aplicada')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 903', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 903', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 903', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_35" model="api.operation.type" forcecreate="0">
+            <field name="code">35</field>
+            <field name="name">PSircupa 904</field>
+            <field name="description">Son Retenciones o Percepciones de Ingresos Brutos de Cordoba. (Adherida a SIRCUPA) </field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 904', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('l10n_ar.1_base_percepcion_iibb_co_sufrida')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 904', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 904', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 904', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_36" model="api.operation.type" forcecreate="0">
+            <field name="code">36</field>
+            <field name="name">PSircupa 905</field>
+            <field name="description">Son Retenciones o Percepciones de Ingresos Brutos de Corrientes. (Adherida a SIRCUPA) </field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 905', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('l10n_ar.1_base_percepcion_iibb_rr_sufrida')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 905', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 905', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 905', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_37" model="api.operation.type" forcecreate="0">
+            <field name="code">37</field>
+            <field name="name">PSircupa 906</field>
+            <field name="description">Son Retenciones o Percepciones de Ingresos Brutos de Chaco. (Adherida a SIRCUPA) </field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 906', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('l10n_ar.1_ri_percepcion_iibb_ha_aplicada')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 906', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 906', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 906', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_38" model="api.operation.type" forcecreate="0">
+            <field name="code">38</field>
+            <field name="name">PSircupa 907</field>
+            <field name="description">Son Retenciones o Percepciones de Ingresos Brutos de Chubut. (Adherida a SIRCUPA) </field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 907', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('l10n_ar.1_ri_percepcion_iibb_ct_aplicada')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 907', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 907', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 907', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_39" model="api.operation.type" forcecreate="0">
+            <field name="code">39</field>
+            <field name="name">PSircupa 908</field>
+            <field name="description">Son Retenciones o Percepciones de Ingresos Brutos de Entre Rios. (Adherida a SIRCUPA) </field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 908', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('l10n_ar.1_ri_percepcion_iibb_er_aplicada')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 908', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 908', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 908', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_40" model="api.operation.type" forcecreate="0">
+            <field name="code">40</field>
+            <field name="name">PSircupa 909</field>
+            <field name="description">Son Retenciones o Percepciones de Ingresos Brutos de Formosa. (Adherida a SIRCUPA) </field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 909', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('l10n_ar.1_ri_percepcion_iibb_fo_aplicada')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 909', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 909', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 909', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_41" model="api.operation.type" forcecreate="0">
+            <field name="code">41</field>
+            <field name="name">PSircupa 910</field>
+            <field name="description">Son Retenciones o Percepciones de Ingresos Brutos de Jujuy. (Adherida a SIRCUPA) </field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 910', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('l10n_ar.1_ri_percepcion_iibb_ju_aplicada')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 910', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 910', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 910', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_42" model="api.operation.type" forcecreate="0">
+            <field name="code">42</field>
+            <field name="name">PSircupa 911</field>
+            <field name="description">Son Retenciones o Percepciones de Ingresos Brutos de La Pampa. (NO Adherida a SIRCUPA, posee parametros diferentes)</field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 911', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('l10n_ar.1_ri_percepcion_iibb_lp_aplicada')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 911', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 911', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 911', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_43" model="api.operation.type" forcecreate="0">
+            <field name="code">43</field>
+            <field name="name">PSircupa 912</field>
+            <field name="description">Son Retenciones o Percepciones de Ingresos Brutos de La Rioja. (Adherida a SIRCUPA) </field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 912', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('l10n_ar.1_ri_percepcion_iibb_lr_aplicada')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 912', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 912', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 912', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_44" model="api.operation.type" forcecreate="0">
+            <field name="code">44</field>
+            <field name="name">PSircupa 913</field>
+            <field name="description">Son Retenciones o Percepciones de Ingresos Brutos de Mendoza. (Adherida a SIRCUPA) </field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 913', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('l10n_ar.1_ri_percepcion_iibb_za_aplicada')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 913', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 913', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 913', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_45" model="api.operation.type" forcecreate="0">
+            <field name="code">45</field>
+            <field name="name">PSircupa 914</field>
+            <field name="description">Son Retenciones o Percepciones de Ingresos Brutos de Misiones. (Adherida a SIRCUPA) </field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 914', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('l10n_ar.1_ri_percepcion_iibb_mi_aplicada')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 914', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 914', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 914', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_46" model="api.operation.type" forcecreate="0">
+            <field name="code">46</field>
+            <field name="name">PSircupa 915</field>
+            <field name="description">Son Retenciones o Percepciones de Ingresos Brutos de Neuquen. (Adherida a SIRCUPA) </field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 915', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('l10n_ar.1_ri_percepcion_iibb_ne_aplicada')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 915', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 915', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 915', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_47" model="api.operation.type" forcecreate="0">
+            <field name="code">47</field>
+            <field name="name">PSircupa 916</field>
+            <field name="description">Son Retenciones o Percepciones de Ingresos Brutos de Rio Negro. (Adherida a SIRCUPA) </field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 916', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('l10n_ar.1_ri_percepcion_iibb_rn_aplicada')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 916', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 916', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 916', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_48" model="api.operation.type" forcecreate="0">
+            <field name="code">48</field>
+            <field name="name">PSircupa 917</field>
+            <field name="description">Son Retenciones o Percepciones de Ingresos Brutos de Salta. (Adherida a SIRCUPA) </field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 917', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('l10n_ar.1_ri_percepcion_iibb_sa_aplicada')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 917', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 917', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 917', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_49" model="api.operation.type" forcecreate="0">
+            <field name="code">49</field>
+            <field name="name">PSircupa 918</field>
+            <field name="description">Son Retenciones o Percepciones de Ingresos Brutos de San Juan. (Adherida a SIRCUPA) </field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 918', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('l10n_ar.1_ri_percepcion_iibb_nn_aplicada')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 918', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 918', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 918', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_50" model="api.operation.type" forcecreate="0">
+            <field name="code">50</field>
+            <field name="name">PSircupa 919</field>
+            <field name="description">Son Retenciones o Percepciones de Ingresos Brutos de San Luis. (Adherida a SIRCUPA) </field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 919', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('l10n_ar.1_ri_percepcion_iibb_sl_aplicada')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 919', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 919', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 919', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_51" model="api.operation.type" forcecreate="0">
+            <field name="code">51</field>
+            <field name="name">PSircupa 920</field>
+            <field name="description">Son Retenciones o Percepciones de Ingresos Brutos de Santa Cruz. (Adherida a SIRCUPA) </field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 920', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('l10n_ar.1_ri_percepcion_iibb_az_aplicada')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 920', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 920', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 920', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_52" model="api.operation.type" forcecreate="0">
+            <field name="code">52</field>
+            <field name="name">PSircupa 922</field>
+            <field name="description">Son Retenciones o Percepciones de Ingresos Brutos de Santa Fe. (NO Adherida a SIRCUPA, posee parametros diferentes)</field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 922', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('l10n_ar.1_ri_percepcion_iibb_sf_aplicada')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 922', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 922', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 922', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_53" model="api.operation.type" forcecreate="0">
+            <field name="code">53</field>
+            <field name="name">PSircupa 922</field>
+            <field name="description">Son Retenciones o Percepciones de Ingresos Brutos de Santiago del Estero. (Adherida a SIRCUPA) </field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 922', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('l10n_ar.1_ri_percepcion_iibb_se_aplicada')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 922', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 922', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 922', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_54" model="api.operation.type" forcecreate="0">
+            <field name="code">54</field>
+            <field name="name">PSircupa 923</field>
+            <field name="description">Son Retenciones o Percepciones de Ingresos Brutos de Tierra del Fuego. (Adherida a SIRCUPA) </field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 923', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('l10n_ar.1_ri_percepcion_iibb_tf_aplicada')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 923', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 923', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 923', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_55" model="api.operation.type" forcecreate="0">
+            <field name="code">55</field>
+            <field name="name">PSircupa 924</field>
+            <field name="description">Son Retenciones o Percepciones de Ingresos Brutos de Tucuamn. (NO Adherida a SIRCUPA, tiene parametros distintos y se ingresa por un aplicativo provincial) </field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 924', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('l10n_ar.1_ri_percepcion_iibb_tn_aplicada')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 924', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 924', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+                (0, 0, {'sequence': 10, 'name': 'PSircupa 924', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_ci_ars')}),
+            ]"/>
+        </record>
+        <record id="operation_type_56" model="api.operation.type" forcecreate="0">
+            <field name="code">56</field>
+            <field name="name">InterTransfer</field>
+            <field name="description">Son transferencias entre clientes dentro del ecosistema CVU.  (El que debita es el que LE DA LA PLATA al otro) </field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'InterTransfer', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 11, 'name': 'InterTransfer', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+            ]"/>
+        </record>
+        <record id="operation_type_57" model="api.operation.type" forcecreate="0">
+            <field name="code">57</field>
+            <field name="name">Cash-In Remunerado</field>
+            <field name="description">Un cliente pone plata en la billetera (De todas las formas posibles de fondeo)</field>
+            <field name="journal_id" ref="journal_brisbane_recaudadora"/>
+            <field name="partner_required" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="line_ids" eval="[
+                (0, 0, {'sequence': 10, 'name': 'Cash-In', 'debit_credit': 'credit', 'amount_type': 'api_amount', 'account_id': ref('account_brisbane_recaudadora')}),
+                (0, 0, {'sequence': 11, 'name': 'Cash-In', 'debit_credit': 'debit', 'amount_type': 'api_amount', 'account_id': ref('account_banco_coinag_cr_ars')}),
+            ]"/>
+        </record>
+
+    </data>
+</odoo>
