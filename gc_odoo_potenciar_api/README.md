@@ -322,7 +322,6 @@ curl -X POST http://localhost:8069/api/v1/account-moves/batch \
 | Campo | Descripción |
 |-------|-------------|
 | `database` | Nombre de la base de datos |
-| `oauth_access_token` | Token OAuth válido |
 | `operation_type_code` | Código del tipo de operación |
 | `amount` | Importe de la operación |
 | `date` | Fecha del asiento (formato: YYYY-MM-DD o YYYY-MM-DD HH:MM:SS) |
@@ -463,7 +462,20 @@ Líneas:
 
 ---
 
-## 🔧 **Configuración OAuth**
+## 🔑 **Autenticación**
+
+Todas las peticiones POST llevan el token en el header, no en el body:
+
+```
+Authorization: Bearer <token>
+```
+
+Se acepta cualquiera de estos tokens, y la API opera con los permisos del usuario dueño:
+
+- **API Key nativa de Odoo**: la misma que se usa para la API externa (XML-RPC / JSON-RPC). Se genera con el usuario de la API en `Mi perfil > Seguridad de la cuenta > Nueva clave API`.
+- **Token OAuth**: el valor del campo `oauth_access_token` del usuario.
+
+## 🔧 **Configuración OAuth (opcional)**
 
 ### **1. Crear OAuth Provider en Odoo**
 1. Ir a `Configuración > Usuarios y Compañías > OAuth Providers`

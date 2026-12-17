@@ -174,7 +174,7 @@ class SwaggerController(http.Controller):
                                     <h4 style="margin-top: 0; color: #1976d2;">💡 Información importante</h4>
                                     <ul style="margin-bottom: 0;">
                                         <li><strong>Base URL:</strong> Todos los endpoints están bajo <code>/api/v1/</code></li>
-                                        <li><strong>Autenticación:</strong> Se requiere OAuth token en el body de las peticiones POST</li>
+                                        <li><strong>Autenticación:</strong> Las peticiones POST requieren el header <code>Authorization: Bearer &lt;token&gt;</code>, con una API Key de Odoo o un token OAuth</li>
                                         <li><strong>Formato de fecha:</strong> Usar formato YYYY-MM-DD</li>
                                         <li><strong>Límite batch:</strong> Máximo 100 movimientos por llamada batch</li>
                                         <li><strong>Referencia externa:</strong> Usar <code>external_reference</code> para evitar duplicados</li>

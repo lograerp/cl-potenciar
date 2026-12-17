@@ -28,8 +28,8 @@ class PotenciarAPIController(http.Controller):
         except Exception:
             return {}
 
-    def _get_oauth_token(self):
-        """Extrae el token OAuth del header Authorization: Bearer <token>"""
+    def _get_bearer_token(self):
+        """Extrae el token del header Authorization: Bearer <token>"""
         auth_header = request.httprequest.headers.get('Authorization', '')
         if auth_header.startswith('Bearer '):
             return auth_header[7:]
@@ -70,8 +70,8 @@ class PotenciarAPIController(http.Controller):
                 }
 
             # Token desde el header Authorization: Bearer <token>
-            oauth_access_token = self._get_oauth_token()
-            if not oauth_access_token:
+            token = self._get_bearer_token()
+            if not token:
                 return {
                     'success': False,
                     'error': 'Missing Authorization header. Use: Authorization: Bearer <token>'
@@ -108,12 +108,12 @@ class PotenciarAPIController(http.Controller):
                     'error': f'Invalid date format. Expected YYYY-MM-DD or YYYY-MM-DD HH:MM:SS, got: {date}'
                 }
 
-            # Autenticar con OAuth primero
-            success, result, error = self._authenticate_with_oauth(database, oauth_access_token)
+            # Autenticar primero
+            success, result, error = self._authenticate(database, token)
             if not success:
                 return {
                     'success': False,
-                    'error': f'OAuth authentication failed: {error}'
+                    'error': f'Authentication failed: {error}'
                 }
 
             user_id, user_login = result
@@ -220,8 +220,8 @@ class PotenciarAPIController(http.Controller):
                 }
 
             # Token desde el header Authorization: Bearer <token>
-            oauth_access_token = self._get_oauth_token()
-            if not oauth_access_token:
+            token = self._get_bearer_token()
+            if not token:
                 return {
                     'success': False,
                     'error': 'Missing Authorization header. Use: Authorization: Bearer <token>'
@@ -249,12 +249,12 @@ class PotenciarAPIController(http.Controller):
                     'error': 'Maximum 100 moves allowed per batch'
                 }
 
-            # Autenticar con OAuth una sola vez
-            success, result, error = self._authenticate_with_oauth(database, oauth_access_token)
+            # Autenticar una sola vez
+            success, result, error = self._authenticate(database, token)
             if not success:
                 return {
                     'success': False,
-                    'error': f'OAuth authentication failed: {error}'
+                    'error': f'Authentication failed: {error}'
                 }
 
             user_id, user_login = result
@@ -547,8 +547,11 @@ class PotenciarAPIController(http.Controller):
                 'error': str(e)
             }
 
-    def _authenticate_with_oauth(self, database, oauth_access_token):
-        """Autenticar usando token OAuth de Odoo y devolver el usuario"""
+    def _authenticate(self, database, token):
+        """Autenticar con una API Key nativa de Odoo o un token OAuth.
+
+        Las API Keys se validan igual que en la API externa de Odoo (scope "rpc").
+        """
         try:
             # Verificar que la base de datos existe
             db_list = http.db_list()
@@ -556,25 +559,29 @@ class PotenciarAPIController(http.Controller):
                 _logger.error(f'Database {database} not found in available databases: {db_list}')
                 return False, None, "Database not found"
 
-            # Usar el sistema OAuth de Odoo para autenticar
             with registry(database).cursor() as cr:
                 env = odoo.api.Environment(cr, SUPERUSER_ID, {})
                 
-                # Buscar usuario con el token OAuth
-                user = env['res.users'].search([
-                    ('oauth_access_token', '=', oauth_access_token),
-                    ('active', '=', True)
-                ], limit=1)
+                method = 'API key'
+                user_id = env['res.users.apikeys']._check_credentials(scope='rpc', key=token)
+                user = env['res.users'].browse(user_id)
+
+                if not user:
+                    method = 'OAuth'
+                    user = env['res.users'].search([
+                        ('oauth_access_token', '=', token),
+                        ('active', '=', True)
+                    ], limit=1)
                 
                 if not user:
-                    _logger.warning(f'No active user found with OAuth token in database {database}')
-                    return False, None, "Invalid OAuth token or user not found"
+                    _logger.warning(f'No active user found with the given token in database {database}')
+                    return False, None, "Invalid token or user not found"
 
-                _logger.info(f'OAuth authentication successful for user {user.login} in database {database}')
+                _logger.info(f'{method} authentication successful for user {user.login} in database {database}')
                 return True, (user.id, user.login), None
 
         except Exception as e:
-            _logger.error(f'OAuth authentication error: {str(e)}')
+            _logger.error(f'Authentication error: {str(e)}')
             return False, None, f"Authentication error: {str(e)}"
 
     def _create_api_move(self, env, move_data, database, username, move_uuid):

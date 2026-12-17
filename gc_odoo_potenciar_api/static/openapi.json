@@ -2,7 +2,7 @@
   "openapi": "3.0.0",
   "info": {
     "title": "GC Odoo Potenciar API",
-    "description": "\nAPI para la creación de asientos contables en Odoo utilizando tipos de operación predefinidos.\n\n### Autenticación\nTodas las peticiones POST requieren un token OAuth en el header HTTP:\n```\nAuthorization: Bearer <tu_token_oauth>\n```\nEl token se obtiene desde Odoo (campo `oauth_access_token` en `res.users`).\n\n### Tipos de operación\nLos asientos contables se crean basándose en tipos de operación predefinidos que definen:\n- Qué cuentas contables utilizar\n- Si requieren partner o no\n- Cómo calcular los importes de cada línea\n- El tipo de asiento (entry, in_invoice, out_invoice, etc.)\n\n### Impuestos\nLos impuestos llegan como movimientos API independientes usando su propio `operation_type_code`, igual que cualquier otro movimiento.\n\n### Estados de procesamiento\n- **received**: El movimiento fue recibido y almacenado\n- **done**: El movimiento fue procesado y el asiento contable fue creado\n- **error**: Ocurrió un error durante el procesamiento\n",
+    "description": "\nAPI para la creación de asientos contables en Odoo utilizando tipos de operación predefinidos.\n\n### Autenticación\nTodas las peticiones POST requieren una API Key nativa de Odoo (Mi perfil > Seguridad de la cuenta) o un token OAuth en el header HTTP:\n```\nAuthorization: Bearer <tu_token_oauth>\n```\nEl token se obtiene desde Odoo (campo `oauth_access_token` en `res.users`).\n\n### Tipos de operación\nLos asientos contables se crean basándose en tipos de operación predefinidos que definen:\n- Qué cuentas contables utilizar\n- Si requieren partner o no\n- Cómo calcular los importes de cada línea\n- El tipo de asiento (entry, in_invoice, out_invoice, etc.)\n\n### Impuestos\nLos impuestos llegan como movimientos API independientes usando su propio `operation_type_code`, igual que cualquier otro movimiento.\n\n### Estados de procesamiento\n- **received**: El movimiento fue recibido y almacenado\n- **done**: El movimiento fue procesado y el asiento contable fue creado\n- **error**: Ocurrió un error durante el procesamiento\n",
     "version": "1.4.0",
     "contact": {
       "name": "Gauchocode",
@@ -411,7 +411,7 @@
       "BearerAuth": {
         "type": "http",
         "scheme": "bearer",
-        "description": "Token OAuth de Odoo. Obtenerlo del campo `oauth_access_token` en `res.users`. Enviarlo como: `Authorization: Bearer <token>`"
+        "description": "API Key nativa de Odoo (la misma que se usa en la API externa) o token OAuth del campo `oauth_access_token` en `res.users`. Enviarlo como: `Authorization: Bearer <token>`"
       }
     },
     "schemas": {

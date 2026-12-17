@@ -1,6 +1,6 @@
 {
     'name': 'GC Odoo Potenciar API',
-    'version': '16.0.2.2.7',
+    'version': '16.0.2.3.0',
     'category': 'Accounting/Accounting',
     'summary': 'API endpoint for receiving account moves and creating them in Odoo with OAuth support and Swagger documentation',
     'description': """
@@ -12,7 +12,7 @@ utilizando tipos de operación predefinidos.
 
 Características principales:
 ---------------------------
-* Autenticación OAuth con tokens de acceso
+* Autenticación con API Keys nativas de Odoo o tokens OAuth
 * Creación de asientos individuales y en lote
 * Tipos de operación predefinidos para automatizar la contabilización
 * Documentación interactiva con Swagger UI
