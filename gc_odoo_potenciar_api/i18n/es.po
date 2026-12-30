@@ -782,6 +782,7 @@ msgstr "Usuario que envió estos datos por la API"
 msgid "With Errors"
 msgstr "Con errores"
 
+#. module: gc_odoo_potenciar_api
 #. odoo-python
 #: code:addons/gc_odoo_potenciar_api/models/api_account_move.py:0
 #, python-format
@@ -789,18 +790,21 @@ msgid "Only received, retry, or error moves can be processed."
 msgstr ""
 "Solo se pueden procesar movimientos recibidos, para reintentar o con error."
 
+#. module: gc_odoo_potenciar_api
 #. odoo-python
 #: code:addons/gc_odoo_potenciar_api/models/api_account_move.py:0
 #, python-format
 msgid "Error processing move: %s"
 msgstr "Error al procesar el movimiento: %s"
 
+#. module: gc_odoo_potenciar_api
 #. odoo-python
 #: code:addons/gc_odoo_potenciar_api/models/api_account_move.py:0
 #, python-format
 msgid "Journal not found with code: %s"
 msgstr "No se encontró el diario con código: %s"
 
+#. module: gc_odoo_potenciar_api
 #. odoo-python
 #: code:addons/gc_odoo_potenciar_api/models/api_account_move.py:0
 #, python-format
