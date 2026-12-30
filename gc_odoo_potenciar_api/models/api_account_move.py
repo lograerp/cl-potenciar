@@ -62,6 +62,15 @@ class ApiAccountMove(models.Model):
          'External reference must be unique per database!')
     ]
     
+    @api.ondelete(at_uninstall=False)
+    def _unlink_except_done(self):
+        done = self.filtered(lambda m: m.state == 'done')
+        if done:
+            raise UserError(_(
+                'No se pueden eliminar registros de la API procesados con éxito: %s',
+                ', '.join(done.mapped('name')),
+            ))
+
     def action_process_move(self, auto_process=False):
         """Crear el account.move basado en los datos del API"""
         self.ensure_one()
