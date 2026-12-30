@@ -183,6 +183,13 @@ class InvoiceImporter:
         has_observations = bool(result.has_observations)
 
         missing_ids = self._verify_ids_exist(normalized)
+        currency = forced_rate = False
+        if not missing_ids:
+            currency, forced_rate, currency_errors, currency_warnings = self._resolve_currency(normalized)
+            missing_ids.extend(currency_errors)
+            if currency_warnings:
+                warnings.extend(currency_warnings)
+                has_observations = True
         if missing_ids:
             message = '; '.join(missing_ids)
             log.sudo().write({
@@ -299,7 +306,7 @@ class InvoiceImporter:
         move_vals = mapper.build_move_vals(
             partner, document_type, document_number, normalized, move_type,
             journal_id=int(target['journal_id']), company_id=int(target['company_id']),
-            currency_id=int(doc_odoo['currency_id']) if doc_odoo.get('currency_id') else False,
+            currency_id=currency.id,
         )
 
         move = False
@@ -310,6 +317,14 @@ class InvoiceImporter:
                 move = self.env['account.move'].with_company(
                     int(target['company_id'])
                 ).sudo().create(move_vals)
+                if forced_rate:
+                    # Cotización del comprobante. Mismo patrón que el wizard
+                    # account.move.change.rate de l10n_ar_ux: write DESPUÉS del
+                    # create (pasarlo en create guarda el campo pero no
+                    # recalcula balance de las líneas) junto con tax_totals.
+                    # Va ANTES de apply_perception_amounts, que convierte con
+                    # el currency_rate de cada línea.
+                    move.write({'l10n_ar_currency_rate': forced_rate, 'tax_totals': move.tax_totals})
                 missing_perceptions = mapper.apply_perception_amounts(
                     move, normalized.get('perceptions') or [],
                 )
@@ -361,6 +376,63 @@ class InvoiceImporter:
     # ------------------------------------------------------------------
     # Helpers
     # ------------------------------------------------------------------
+
+    def _resolve_currency(self, normalized):
+        """Resuelve la moneda de la factura y la cotización a forzar.
+
+        Fuentes: `document.odoo.currency_id` (id confiado) y/o
+        `document.currency` (código ISO, estable entre entornos, a diferencia
+        de los ids). Si vienen los dos tienen que coincidir. Sin ninguno, se
+        usa la moneda de la compañía.
+
+        Moneda extranjera EXIGE `document.exchange_rate` (la cotización del
+        comprobante): sin ella Odoo usaría su propia cotización del día y el
+        importe en pesos no coincidiría con el comprobante. Moneda de la
+        compañía con exchange_rate != 1 se crea igual pero queda observada
+        (dato incoherente del integrador).
+
+        Devuelve (currency, rate_a_forzar_o_False, errores, warnings)."""
+        document = normalized['document']
+        doc_odoo = document.get('odoo') or {}
+        code = normalized.get('currency_code')
+        rate = normalized.get('exchange_rate')
+        company = self.env['res.company'].sudo().browse(int(normalized['target']['company_id']))
+        company_currency = company.currency_id
+        Currency = self.env['res.currency'].sudo()
+        errors, warnings = [], []
+
+        by_id = Currency.browse(int(doc_odoo['currency_id'])) if doc_odoo.get('currency_id') else Currency
+        by_code = Currency
+        if code:
+            by_code = Currency.with_context(active_test=False).search([('name', '=', code)], limit=1)
+            if not by_code:
+                errors.append("document.currency: no existe la moneda %r en Odoo." % code)
+            elif not by_code.active:
+                errors.append("document.currency: la moneda %s no está activa en Odoo." % code)
+        if by_id and by_code and by_id != by_code:
+            errors.append(
+                "document.currency (%s) no coincide con document.odoo.currency_id (%s, %s)."
+                % (code, by_id.id, by_id.name)
+            )
+        if errors:
+            return False, False, errors, warnings
+
+        currency = by_id or by_code or company_currency
+        if currency == company_currency:
+            if rate is not None and rate != 1.0:
+                warnings.append(
+                    "document.exchange_rate=%s ignorado: la moneda es %s (la de la compañía). "
+                    "Revisar si el comprobante no es en moneda extranjera." % (rate, currency.name)
+                )
+            return currency, False, errors, warnings
+
+        if rate is None:
+            errors.append(
+                "document.exchange_rate: obligatorio para comprobantes en moneda extranjera (%s)."
+                % currency.name
+            )
+            return False, False, errors, warnings
+        return currency, rate, errors, warnings
 
     def _verify_ids_exist(self, normalized):
         """Verifica browse().exists() de todos los IDs de Odoo "confiados"

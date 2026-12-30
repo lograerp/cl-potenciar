@@ -223,6 +223,32 @@ Antes era una limitación (la API no generaba líneas de percepción y el check
 - Nuevo check `perceptions_total`: Σ `taxes.perceptions[].amount` vs
   `totals.perceptions_amount`.
 
+## Moneda y cotización (`document.currency` + `document.exchange_rate`)
+
+Caso real que lo motivó (Medina Barrondo FC 2-147): Radiant mandó
+`"currency": "USD"`, `"exchange_rate": 1617` y no mandó `odoo.currency_id`.
+La API ignoraba esos dos campos, así que la factura quedaba **en ARS por el
+importe en dólares** y todos los checks daban OK (comparan 1960 contra 1960).
+
+- La moneda sale de `document.odoo.currency_id` y/o de `document.currency`
+  (código ISO 4217). Conviene el ISO porque los ids cambian entre entornos.
+  Si vienen los dos y no coinciden: 400. Código inexistente o moneda
+  inactiva: 400. Sin ninguno de los dos: se usa la moneda de la compañía.
+- **Moneda extranjera exige `document.exchange_rate`** (> 0): 400 si falta.
+  Se guarda en `l10n_ar_currency_rate` con un `write` posterior al `create`,
+  junto con `tax_totals` (mismo patrón que el wizard
+  `account.move.change.rate` de `l10n_ar_ux`). Pasarlo en el `create` guarda
+  el campo pero no recalcula el balance de las líneas.
+- Moneda de la compañía con `exchange_rate` distinto de 1: se crea igual pero
+  queda observada (dato incoherente del integrador).
+- **Depende de `l10n_ar_ux`**: es el módulo que hace que las líneas usen
+  `l10n_ar_currency_rate`. Sin él, ese campo no cambia el asiento. Gotcha:
+  antes de declarar la dependencia, los tests `at_install` corrían sin el
+  override cargado y el asiento salía con la cotización de `res.currency.rate`.
+- El IVA en pesos lo calcula Odoo sobre la base ya convertida, no como IVA
+  en USD por la cotización. Puede diferir unos centavos de pesos del total
+  del comprobante × cotización.
+
 ## Limitaciones vigentes
 
 - No hay journal explícito más allá del que manda `target.journal_id`

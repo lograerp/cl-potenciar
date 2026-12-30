@@ -585,6 +585,99 @@ class TestInvoiceImporter(TransactionCase):
         self.assertEqual(self._move_count(), count_before)
         self.assertTrue(any('taxes.perceptions[1].odoo_tax_id' in d for d in outcome.details))
 
+    # --- Moneda: document.currency (ISO) + document.exchange_rate ---
+    # Caso real (Medina Barrondo FC 2-147): Radiant manda "currency": "USD" y
+    # "exchange_rate": 1617 sin odoo.currency_id; antes se ignoraban y la
+    # factura quedaba en ARS por el importe en dólares.
+
+    def _foreign_currency(self):
+        code = 'EUR' if self.company.currency_id.name == 'USD' else 'USD'
+        currency = self.env['res.currency'].with_context(active_test=False).search(
+            [('name', '=', code)], limit=1,
+        )
+        currency.active = True
+        return currency
+
+    def _payload_foreign(self, rate=1617):
+        payload = self._payload()
+        payload['document']['odoo'].pop('currency_id', None)
+        payload['document']['currency'] = self._foreign_currency().name
+        payload['document']['exchange_rate'] = rate
+        return payload
+
+    def test_foreign_currency_from_iso_code_uses_payload_rate(self):
+        payload = self._payload_foreign()
+        foreign = self._foreign_currency()
+
+        outcome = self._importer().import_payload(payload)
+
+        self.assertEqual(outcome.status, 'created', outcome.message)
+        move = outcome.move
+        self.assertEqual(move.currency_id, foreign)
+        self.assertEqual(move.l10n_ar_currency_rate, 1617)
+        total = payload['totals']['total_amount']
+        self.assertAlmostEqual(move.amount_total, total, places=2)
+        net_line = move.invoice_line_ids[0]
+        self.assertAlmostEqual(net_line.balance, net_line.amount_currency * 1617, places=2)
+        # Odoo calcula el IVA en pesos sobre la base ya convertida (no IVA USD x
+        # cotización): se tolera el redondeo de 1 centavo de la moneda extranjera.
+        self.assertAlmostEqual(abs(move.amount_total_signed), total * 1617, delta=1617 * 0.01)
+
+    def test_foreign_currency_without_exchange_rate_returns_400(self):
+        payload = self._payload_foreign()
+        payload['document'].pop('exchange_rate')
+        count_before = self._move_count()
+
+        outcome = self._importer().import_payload(payload)
+
+        self.assertEqual(outcome.status, 'validation_error')
+        self.assertEqual(self._move_count(), count_before)
+        self.assertTrue(any('document.exchange_rate' in d for d in outcome.details))
+
+    def test_foreign_currency_by_odoo_id_also_requires_rate(self):
+        payload = self._payload()
+        payload['document']['odoo']['currency_id'] = self._foreign_currency().id
+        payload['document'].pop('currency', None)
+        payload['document'].pop('exchange_rate', None)
+
+        outcome = self._importer().import_payload(payload)
+
+        self.assertEqual(outcome.status, 'validation_error')
+        self.assertTrue(any('document.exchange_rate' in d for d in outcome.details))
+
+    def test_unknown_currency_code_returns_400(self):
+        payload = self._payload()
+        payload['document']['odoo'].pop('currency_id', None)
+        payload['document']['currency'] = 'XYZ'
+
+        outcome = self._importer().import_payload(payload)
+
+        self.assertEqual(outcome.status, 'validation_error')
+        self.assertTrue(any('document.currency' in d for d in outcome.details))
+
+    def test_currency_code_and_odoo_id_mismatch_returns_400(self):
+        payload = self._payload()  # odoo.currency_id = moneda de la compañía
+        payload['document']['currency'] = self._foreign_currency().name
+        payload['document']['exchange_rate'] = 1617
+
+        outcome = self._importer().import_payload(payload)
+
+        self.assertEqual(outcome.status, 'validation_error')
+        self.assertTrue(any('no coincide' in d for d in outcome.details))
+
+    def test_company_currency_with_rate_other_than_one_warns(self):
+        payload = self._payload()
+        payload['document']['odoo'].pop('currency_id', None)
+        payload['document']['currency'] = self.company.currency_id.name
+        payload['document']['exchange_rate'] = 1617
+
+        outcome = self._importer().import_payload(payload)
+
+        self.assertEqual(outcome.status, 'created', outcome.message)
+        self.assertEqual(outcome.move.currency_id, self.company.currency_id)
+        self.assertTrue(any('exchange_rate' in w for w in outcome.warnings))
+        self.assertTrue(outcome.log.has_observations)
+
     # 13. JSON inválido (no parseable) -> log_invalid_json, 400
     def test_invalid_json_body_is_logged(self):
         outcome = self._importer().log_invalid_json('{esto no es json')

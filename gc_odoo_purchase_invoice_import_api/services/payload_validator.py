@@ -123,6 +123,33 @@ class PayloadValidator:
             # (mismo formato PPPPP-NNNNNNNN que usaba el contrato anterior).
             document_number = self.pad_document_number(point_of_sale, invoice_number)
 
+        # Moneda del comprobante: código ISO 4217 + cotización (tipo de cambio
+        # informado en el comprobante AFIP). Acá solo se valida la forma; la
+        # resolución contra res.currency y la regla "moneda extranjera exige
+        # cotización" viven en InvoiceImporter (necesitan el ORM).
+        currency_code = document.get('currency')
+        if currency_code in (None, ''):
+            currency_code = None
+        elif isinstance(currency_code, str) and re.fullmatch(r'[A-Za-z]{3}', currency_code.strip()):
+            currency_code = currency_code.strip().upper()
+        else:
+            errors.append(
+                "'document.currency' debe ser un código ISO 4217 de 3 letras (recibido: %r)."
+                % currency_code
+            )
+            currency_code = None
+
+        exchange_rate = document.get('exchange_rate')
+        if exchange_rate in (None, ''):
+            exchange_rate = None
+        elif not self._is_number(exchange_rate) or float(exchange_rate) <= 0:
+            errors.append(
+                "'document.exchange_rate' debe ser un número mayor a 0 (recibido: %r)." % exchange_rate
+            )
+            exchange_rate = None
+        else:
+            exchange_rate = float(exchange_rate)
+
         # --- lines ---
         normalized_lines = []
         for idx, line in enumerate(lines):
@@ -316,6 +343,8 @@ class PayloadValidator:
             'action_if_exceeded': action_if_exceeded,
             'attachment': attachment_normalized,
             'document_number': document_number,
+            'currency_code': currency_code,
+            'exchange_rate': exchange_rate,
         }
         return ValidationResult(
             True, [], warnings, normalized, checks=checks, has_observations=has_observations,

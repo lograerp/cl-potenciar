@@ -159,6 +159,13 @@ Antes de crear nada se verifica que existan (`400` si alguno no existe):
 `analytic_distribution`. `partner.odoo.state_id` **no** se verifica: si no
 existe, simplemente no se usa al crear el contacto.
 
+### Moneda
+
+La moneda se toma de `document.odoo.currency_id` o de `document.currency`
+(código ISO, p. ej. `"USD"`); si vienen los dos tienen que coincidir. Para
+moneda extranjera, `document.exchange_rate` es **obligatorio** y se usa como
+cotización de la factura (`l10n_ar_currency_rate`). Detalle en DECISIONES.md.
+
 ### Estado final
 
 La factura se crea **siempre en borrador**. Si `target.final_state` viene con

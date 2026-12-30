@@ -1,6 +1,6 @@
 {
     "name": "GC Odoo Purchase Invoice Import API",
-    "version": "16.0.2.0.0",
+    "version": "16.0.2.1.0",
     "category": "Accounting/Accounting",
     "summary": "API para recibir facturas de compra ya mapeadas (contrato v0.1) y crear facturas de proveedor en borrador",
     "description": """
@@ -29,6 +29,9 @@ decisiones tomadas y las limitaciones vigentes.
         "account",
         "analytic",
         "l10n_ar",
+        # l10n_ar_ux: hace que las líneas usen l10n_ar_currency_rate (cotización
+        # del comprobante) en facturas en moneda extranjera.
+        "l10n_ar_ux",
     ],
     "data": [
         "security/ir.model.access.csv",

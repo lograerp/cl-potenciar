@@ -311,6 +311,41 @@ class TestPayloadValidator(unittest.TestCase):
         self.assertTrue(result.is_valid, result.errors)
         self.assertTrue(any('perceptions_total' in w for w in result.warnings))
 
+    # --- Moneda (document.currency ISO + document.exchange_rate) ---
+
+    def test_currency_code_and_exchange_rate_are_normalized(self):
+        payload = copy.deepcopy(_load_fixture('valid_v01_single_line.json'))
+        payload['document']['currency'] = ' usd '
+        payload['document']['exchange_rate'] = '1617'
+        result = PayloadValidator(default_tolerance=1.0).validate(payload)
+        self.assertTrue(result.is_valid, result.errors)
+        self.assertEqual(result.normalized['currency_code'], 'USD')
+        self.assertEqual(result.normalized['exchange_rate'], 1617.0)
+
+    def test_currency_code_must_be_iso_4217(self):
+        payload = copy.deepcopy(_load_fixture('valid_v01_single_line.json'))
+        payload['document']['currency'] = 'DOLAR'
+        result = PayloadValidator(default_tolerance=1.0).validate(payload)
+        self.assertFalse(result.is_valid)
+        self.assertTrue(any('document.currency' in e for e in result.errors))
+
+    def test_exchange_rate_must_be_positive_number(self):
+        for bad in ('abc', 0, -5):
+            payload = copy.deepcopy(_load_fixture('valid_v01_single_line.json'))
+            payload['document']['exchange_rate'] = bad
+            result = PayloadValidator(default_tolerance=1.0).validate(payload)
+            self.assertFalse(result.is_valid, bad)
+            self.assertTrue(any('document.exchange_rate' in e for e in result.errors), bad)
+
+    def test_missing_currency_and_rate_normalize_to_none(self):
+        payload = copy.deepcopy(_load_fixture('valid_v01_single_line.json'))
+        payload['document'].pop('currency', None)
+        payload['document'].pop('exchange_rate', None)
+        result = PayloadValidator(default_tolerance=1.0).validate(payload)
+        self.assertTrue(result.is_valid, result.errors)
+        self.assertIsNone(result.normalized['currency_code'])
+        self.assertIsNone(result.normalized['exchange_rate'])
+
 
 if __name__ == '__main__':
     unittest.main()
