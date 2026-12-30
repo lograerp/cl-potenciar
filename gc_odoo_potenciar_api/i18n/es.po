@@ -1,0 +1,808 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 16.0-20250528\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-30 16:26+0000\n"
+"PO-Revision-Date: 2026-12-30 16:26+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: gc_odoo_potenciar_api
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_account_move_kanban
+msgid "<i class=\"fa fa-check\"/> Auto Processed"
+msgstr "<i class=\"fa fa-check\"/> Procesado automáticamente"
+
+#. module: gc_odoo_potenciar_api
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_account_move_kanban
+msgid "<i class=\"fa fa-exclamation\"/> Auto Process Failed"
+msgstr "<i class=\"fa fa-exclamation\"/> Falló el procesamiento automático"
+
+#. module: gc_odoo_potenciar_api
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_account_move_kanban
+msgid "<i class=\"fa fa-exclamation-triangle\"/> Errors:"
+msgstr "<i class=\"fa fa-exclamation-triangle\"/> Errores:"
+
+#. module: gc_odoo_potenciar_api
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_account_move_kanban
+msgid "<span class=\"fa fa-clock-o\" aria-label=\"Date\" role=\"img\" title=\"Date\"/>"
+msgstr "<span class=\"fa fa-clock-o\" aria-label=\"Fecha\" role=\"img\" title=\"Fecha\"/>"
+
+#. module: gc_odoo_potenciar_api
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_account_move_form
+msgid "API Account Move"
+msgstr "Movimiento API"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model,name:gc_odoo_potenciar_api.model_api_account_move
+msgid "API Account Move - Intermediate Model"
+msgstr "Movimiento API - Modelo intermedio"
+
+#. module: gc_odoo_potenciar_api
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_account_move_line_form
+msgid "API Account Move Line"
+msgstr "Línea de movimiento API"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model,name:gc_odoo_potenciar_api.model_api_account_move_line
+msgid "API Account Move Line - Intermediate Model"
+msgstr "Línea de movimiento API - Modelo intermedio"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.actions.act_window,name:gc_odoo_potenciar_api.action_api_account_move_line
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_account_move_line_tree
+msgid "API Account Move Lines"
+msgstr "Líneas de movimientos API"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.actions.act_window,name:gc_odoo_potenciar_api.action_api_account_move
+#: model:ir.ui.menu,name:gc_odoo_potenciar_api.menu_api_account_moves
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_account_move_search
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_account_move_tree
+msgid "API Account Moves"
+msgstr "Movimientos API"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_account_move__api_data
+msgid "API Data"
+msgstr "Datos de la API"
+
+#. module: gc_odoo_potenciar_api
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_account_move_form
+msgid "API Information"
+msgstr "Información de la API"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_account_bank_statement_line__api_move_id
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_account_move__api_move_id
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_account_payment__api_move_id
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_account_move_line__move_id
+msgid "API Move"
+msgstr "Movimiento API"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.ui.menu,name:gc_odoo_potenciar_api.menu_api_account_move_lines
+msgid "API Move Lines"
+msgstr "Líneas de movimientos API"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.ui.menu,name:gc_odoo_potenciar_api.menu_api_moves
+msgid "API Moves"
+msgstr "Movimientos API"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.actions.act_window,name:gc_odoo_potenciar_api.action_api_moves_kanban
+msgid "API Moves Dashboard"
+msgstr "Tablero de movimientos API"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_account_move__api_uuid
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_account_move_search
+msgid "API UUID"
+msgstr "UUID de la API"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_account_move__api_user
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_account_move_search
+msgid "API User"
+msgstr "Usuario de la API"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_account_move_line__account_id
+msgid "Account"
+msgstr "Cuenta"
+
+#. module: gc_odoo_potenciar_api
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_account_move_form
+msgid "Account Move"
+msgstr "Asiento contable"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_operation_line__active
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_operation_type__active
+msgid "Activo"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_operation_type_search
+msgid "Activos"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_account_move_line__analytic_account_code
+msgid "Analytic Account Code"
+msgstr "Código de cuenta analítica"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_account_move__auto_process_attempted
+msgid "Auto Process Attempted"
+msgstr "Procesamiento automático intentado"
+
+#. module: gc_odoo_potenciar_api
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_account_move_search
+msgid "Auto Process Failed"
+msgstr "Falló el procesamiento automático"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_account_move__auto_process_success
+msgid "Auto Process Success"
+msgstr "Procesamiento automático exitoso"
+
+#. module: gc_odoo_potenciar_api
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_account_move_search
+msgid "Auto Processed"
+msgstr "Procesado automáticamente"
+
+#. module: gc_odoo_potenciar_api
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_operation_type_search
+msgid "Buscar Tipos de Operación"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields.selection,name:gc_odoo_potenciar_api.selection__api_operation_line__amount_type__calculated
+msgid "Calculado (Diferencia)"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_operation_type__company_id
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_operation_type_search
+msgid "Compañía"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,help:gc_odoo_potenciar_api.field_api_operation_type__company_id
+msgid "Compañía a la que pertenece este tipo de operación"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model_terms:ir.actions.act_window,help:gc_odoo_potenciar_api.action_api_operation_type
+msgid "Crear un nuevo tipo de operación"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model_terms:ir.actions.act_window,help:gc_odoo_potenciar_api.action_api_operation_line
+msgid "Crear una nueva línea de operación"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_account_move__created_move_id
+msgid "Created Account Move"
+msgstr "Asiento contable creado"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_account_move__create_uid
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_account_move_line__create_uid
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_operation_line__create_uid
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_operation_type__create_uid
+msgid "Created by"
+msgstr "Creado por"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_account_move__create_date
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_account_move_line__create_date
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_operation_line__create_date
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_operation_type__create_date
+msgid "Created on"
+msgstr "Creado el"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_operation_line__analytic_account_id
+msgid "Cuenta Analítica"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_operation_line__account_id
+msgid "Cuenta Contable"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,help:gc_odoo_potenciar_api.field_api_operation_line__analytic_account_id
+msgid "Cuenta analítica para esta línea (opcional)"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,help:gc_odoo_potenciar_api.field_api_operation_line__account_id
+msgid "Cuenta contable que se utilizará en esta línea"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_account_move_line__currency_id
+msgid "Currency"
+msgstr "Moneda"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_operation_type__code
+msgid "Código"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,help:gc_odoo_potenciar_api.field_api_operation_type__code
+msgid "Código único para identificar el tipo de operación"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,help:gc_odoo_potenciar_api.field_api_operation_line__amount_type
+msgid "Cómo se determina el importe de esta línea"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.ui.menu,name:gc_odoo_potenciar_api.menu_api_dashboard
+msgid "Dashboard"
+msgstr "Tablero"
+
+#. module: gc_odoo_potenciar_api
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_account_move_search
+msgid "Database"
+msgstr "Base de datos"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_account_move__database_name
+msgid "Database Name"
+msgstr "Nombre de la base de datos"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,help:gc_odoo_potenciar_api.field_api_account_move__database_name
+msgid "Database from which this data was sent"
+msgstr "Base de datos desde la que se enviaron estos datos"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_account_move__date
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_account_move_search
+msgid "Date"
+msgstr "Fecha"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_account_move_line__debit
+#: model:ir.model.fields.selection,name:gc_odoo_potenciar_api.selection__api_operation_line__debit_credit__debit
+msgid "Debe"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_operation_line__debit_credit
+msgid "Debe/Haber"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_operation_line__name
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_operation_type__description
+msgid "Descripción"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,help:gc_odoo_potenciar_api.field_api_operation_line__name
+msgid "Descripción de la línea contable"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_operation_type_form
+msgid "Descripción del tipo de operación..."
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,help:gc_odoo_potenciar_api.field_api_operation_type__description
+msgid "Descripción detallada del tipo de operación"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_operation_type_search
+msgid "Diario"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_operation_type__journal_id
+msgid "Diario Contable"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,help:gc_odoo_potenciar_api.field_api_operation_type__journal_id
+msgid "Diario contable que se utilizará para crear los asientos"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_account_move__display_name
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_account_move_line__display_name
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_operation_line__display_name
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_operation_type__display_name
+msgid "Display Name"
+msgstr "Nombre mostrado"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields.selection,name:gc_odoo_potenciar_api.selection__api_account_move__state__done
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_account_move_search
+msgid "Done"
+msgstr "Procesado"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.actions.server,name:gc_odoo_potenciar_api.action_duplicate_api_operation_type
+msgid "Duplicar"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.constraint,message:gc_odoo_potenciar_api.constraint_api_operation_type_code_company_unique
+msgid "El código debe ser único por compañía."
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields.selection,name:gc_odoo_potenciar_api.selection__api_account_move__state__error
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_account_move_search
+msgid "Error"
+msgstr "Error"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_account_move__error_count
+msgid "Error Count"
+msgstr "Cantidad de errores"
+
+#. module: gc_odoo_potenciar_api
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_account_move_form
+msgid "Error Details"
+msgstr "Detalle del error"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_account_move__error_message
+msgid "Error Message"
+msgstr "Mensaje de error"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_account_move__external_reference
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_account_move_search
+msgid "External Reference"
+msgstr "Referencia externa"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.constraint,message:gc_odoo_potenciar_api.constraint_api_account_move_external_reference_unique
+msgid "External reference must be unique per database!"
+msgstr "¡La referencia externa debe ser única por base de datos!"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,help:gc_odoo_potenciar_api.field_api_account_move__external_reference
+msgid "External system reference or identifier"
+msgstr "Referencia o identificador del sistema externo"
+
+#. module: gc_odoo_potenciar_api
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_account_move_search
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_operation_type_search
+msgid "Group By"
+msgstr "Agrupar por"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_account_move_line__credit
+#: model:ir.model.fields.selection,name:gc_odoo_potenciar_api.selection__api_operation_line__debit_credit__credit
+msgid "Haber"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_account_move__id
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_account_move_line__id
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_operation_line__id
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_operation_type__id
+msgid "ID"
+msgstr "ID"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields.selection,name:gc_odoo_potenciar_api.selection__api_operation_line__amount_type__api_amount
+msgid "Importe desde API"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_operation_line__tax_id
+msgid "Impuesto"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,help:gc_odoo_potenciar_api.field_api_operation_line__tax_id
+msgid "Impuesto opcional para esta línea"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_operation_type_search
+msgid "Inactivos"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,help:gc_odoo_potenciar_api.field_api_operation_line__debit_credit
+msgid "Indica si esta línea va al debe o al haber"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_account_move_search
+msgid "Journal"
+msgstr "Diario"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_account_move__journal_code
+msgid "Journal Code"
+msgstr "Código de diario"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model,name:gc_odoo_potenciar_api.model_account_move
+#: model:ir.model.fields.selection,name:gc_odoo_potenciar_api.selection__api_account_move__move_type__entry
+msgid "Journal Entry"
+msgstr "Asiento contable"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_account_move_line__name
+msgid "Label"
+msgstr "Etiqueta"
+
+#. module: gc_odoo_potenciar_api
+#: model_terms:ir.actions.act_window,help:gc_odoo_potenciar_api.action_api_operation_line
+msgid ""
+"Las líneas de operación definen las cuentas contables específicas\n"
+"                y cómo se calcularán los importes para cada línea del asiento."
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_account_move__last_error_date
+msgid "Last Error Date"
+msgstr "Fecha del último error"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_account_move____last_update
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_account_move_line____last_update
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_operation_line____last_update
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_operation_type____last_update
+msgid "Last Modified on"
+msgstr "Última modificación el"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_account_move__write_uid
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_account_move_line__write_uid
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_operation_line__write_uid
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_operation_type__write_uid
+msgid "Last Updated by"
+msgstr "Última actualización por"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_account_move__write_date
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_account_move_line__write_date
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_operation_line__write_date
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_operation_type__write_date
+msgid "Last Updated on"
+msgstr "Última actualización el"
+
+#. module: gc_odoo_potenciar_api
+#: model_terms:ir.actions.act_window,help:gc_odoo_potenciar_api.action_api_operation_type
+msgid ""
+"Los tipos de operación definen cómo se crearán los asientos contables\n"
+"                cuando se reciban peticiones desde la API. Cada tipo de operación\n"
+"                especifica el diario contable y las líneas con sus respectivas cuentas."
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_operation_line_form
+msgid "Línea de Operación"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model,name:gc_odoo_potenciar_api.model_api_operation_line
+msgid "Línea de Operación para API"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.actions.act_window,name:gc_odoo_potenciar_api.action_api_operation_line
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_operation_type__line_ids
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_operation_line_tree
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_operation_type_form
+msgid "Líneas de Operación"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,help:gc_odoo_potenciar_api.field_api_operation_type__line_ids
+msgid "Líneas que definen las cuentas contables y movimientos"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_account_move__line_ids
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_account_move_form
+msgid "Move Lines"
+msgstr "Líneas del movimiento"
+
+#. module: gc_odoo_potenciar_api
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_account_move_search
+msgid "Move Type"
+msgstr "Tipo de movimiento"
+
+#. module: gc_odoo_potenciar_api
+#: model_terms:ir.actions.act_window,help:gc_odoo_potenciar_api.action_api_account_move_line
+msgid "No API Account Move Lines found!"
+msgstr "¡No se encontraron líneas de movimientos API!"
+
+#. module: gc_odoo_potenciar_api
+#: model_terms:ir.actions.act_window,help:gc_odoo_potenciar_api.action_api_account_move
+#: model_terms:ir.actions.act_window,help:gc_odoo_potenciar_api.action_api_moves_kanban
+msgid "No API Account Moves found!"
+msgstr "¡No se encontraron movimientos API!"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_operation_type__name
+msgid "Nombre"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_operation_type_form
+msgid "Nombre del tipo de operación"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,help:gc_odoo_potenciar_api.field_api_operation_type__name
+msgid "Nombre del tipo de operación (ej: Venta, Compra, Pago, etc.)"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,help:gc_odoo_potenciar_api.field_api_operation_line__sequence
+msgid "Orden de las líneas en el tipo de operación"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_account_move_search
+msgid "Partner"
+msgstr "Contacto"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_account_move__partner_name
+msgid "Partner Name"
+msgstr "Nombre del contacto"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_operation_type__partner_required
+msgid "Partner Requerido"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_account_move__partner_vat
+msgid "Partner VAT"
+msgstr "CUIT del contacto"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_operation_line__percentage
+msgid "Porcentaje"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields.selection,name:gc_odoo_potenciar_api.selection__api_operation_line__amount_type__percentage
+msgid "Porcentaje del Total"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,help:gc_odoo_potenciar_api.field_api_operation_line__percentage
+msgid "Porcentaje del total cuando el tipo es \"Porcentaje del Total\""
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.ui.menu,name:gc_odoo_potenciar_api.menu_potenciar_api_root
+msgid "Potenciar API"
+msgstr "Potenciar API"
+
+#. module: gc_odoo_potenciar_api
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_account_move_form
+msgid "Process Move"
+msgstr "Procesar movimiento"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_account_move__processed_date
+msgid "Processed Date"
+msgstr "Fecha de procesamiento"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields.selection,name:gc_odoo_potenciar_api.selection__api_account_move__state__processing
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_account_move_search
+msgid "Processing"
+msgstr "Procesando"
+
+#. module: gc_odoo_potenciar_api
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_account_move_form
+msgid "Raw API Data"
+msgstr "Datos crudos de la API"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,help:gc_odoo_potenciar_api.field_api_account_move__api_data
+msgid "Raw JSON data received from API"
+msgstr "Datos JSON crudos recibidos de la API"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields.selection,name:gc_odoo_potenciar_api.selection__api_account_move__state__retry
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_account_move_search
+msgid "Ready for Retry"
+msgstr "Listo para reintentar"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields.selection,name:gc_odoo_potenciar_api.selection__api_account_move__state__received
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_account_move_search
+msgid "Received"
+msgstr "Recibido"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_account_move__name
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_account_move_search
+msgid "Reference"
+msgstr "Referencia"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,help:gc_odoo_potenciar_api.field_account_bank_statement_line__api_move_id
+#: model:ir.model.fields,help:gc_odoo_potenciar_api.field_account_move__api_move_id
+#: model:ir.model.fields,help:gc_odoo_potenciar_api.field_account_payment__api_move_id
+msgid "Registro de la API que generó este asiento."
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.ui.menu,name:gc_odoo_potenciar_api.menu_api_reports
+msgid "Reports"
+msgstr "Reportes"
+
+#. module: gc_odoo_potenciar_api
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_account_move_form
+msgid "Reset to Received"
+msgstr "Volver a Recibido"
+
+#. module: gc_odoo_potenciar_api
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_account_move_form
+msgid "Retry Processing"
+msgstr "Reintentar procesamiento"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_operation_line__sequence
+msgid "Secuencia"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,help:gc_odoo_potenciar_api.field_api_operation_type__partner_required
+msgid ""
+"Si está activo, el campo partner_vat es obligatorio en el payload de la API"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,help:gc_odoo_potenciar_api.field_api_operation_line__active
+msgid "Si está desactivado, esta línea no se procesará"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,help:gc_odoo_potenciar_api.field_api_operation_type__active
+msgid "Si está desactivado, no se podrá usar en la API"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_account_move__state
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_account_move_search
+msgid "State"
+msgstr "Estado"
+
+#. module: gc_odoo_potenciar_api
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_account_move_search
+msgid "This Week"
+msgstr "Esta semana"
+
+#. module: gc_odoo_potenciar_api
+#: model_terms:ir.actions.act_window,help:gc_odoo_potenciar_api.action_api_moves_kanban
+msgid "This dashboard shows the status of all moves received via API."
+msgstr ""
+"Este tablero muestra el estado de todos los movimientos recibidos por la "
+"API."
+
+#. module: gc_odoo_potenciar_api
+#: model_terms:ir.actions.act_window,help:gc_odoo_potenciar_api.action_api_account_move
+msgid ""
+"This view shows all account moves received via API.\n"
+"                You can process them manually to create actual account.move records."
+msgstr ""
+"Esta vista muestra todos los movimientos recibidos por la API.\n"
+"                Puede procesarlos manualmente para crear los asientos contables."
+
+#. module: gc_odoo_potenciar_api
+#: model_terms:ir.actions.act_window,help:gc_odoo_potenciar_api.action_api_account_move_line
+msgid "This view shows all move lines received via API."
+msgstr ""
+"Esta vista muestra todas las líneas de movimientos recibidas por la API."
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_operation_line__amount_type
+msgid "Tipo de Importe"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_operation_line__operation_type_id
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_operation_type_form
+msgid "Tipo de Operación"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model,name:gc_odoo_potenciar_api.model_api_operation_type
+msgid "Tipo de Operación para API"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,help:gc_odoo_potenciar_api.field_api_operation_line__operation_type_id
+msgid "Tipo de operación al que pertenece esta línea"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.actions.act_window,name:gc_odoo_potenciar_api.action_api_operation_type
+#: model:ir.ui.menu,name:gc_odoo_potenciar_api.menu_api_operation_types
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_operation_type_tree
+msgid "Tipos de Operación"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_account_move_search
+msgid "Today"
+msgstr "Hoy"
+
+#. module: gc_odoo_potenciar_api
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_account_move_form
+msgid "Total Debe"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_account_move_form
+msgid "Total Haber"
+msgstr ""
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_account_move__move_type
+msgid "Type"
+msgstr "Tipo"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,help:gc_odoo_potenciar_api.field_api_account_move__api_uuid
+msgid "Unique identifier for this API call"
+msgstr "Identificador único de esta llamada a la API"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,help:gc_odoo_potenciar_api.field_api_account_move__api_user
+msgid "User who sent this data via API"
+msgstr "Usuario que envió estos datos por la API"
+
+#. module: gc_odoo_potenciar_api
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_account_move_search
+msgid "With Errors"
+msgstr "Con errores"
+
+#. odoo-python
+#: code:addons/gc_odoo_potenciar_api/models/api_account_move.py:0
+#, python-format
+msgid "Only received, retry, or error moves can be processed."
+msgstr ""
+"Solo se pueden procesar movimientos recibidos, para reintentar o con error."
+
+#. odoo-python
+#: code:addons/gc_odoo_potenciar_api/models/api_account_move.py:0
+#, python-format
+msgid "Error processing move: %s"
+msgstr "Error al procesar el movimiento: %s"
+
+#. odoo-python
+#: code:addons/gc_odoo_potenciar_api/models/api_account_move.py:0
+#, python-format
+msgid "Journal not found with code: %s"
+msgstr "No se encontró el diario con código: %s"
+
+#. odoo-python
+#: code:addons/gc_odoo_potenciar_api/models/api_account_move.py:0
+#, python-format
+msgid "Account is required for line: %s"
+msgstr "La cuenta es obligatoria en la línea: %s"
