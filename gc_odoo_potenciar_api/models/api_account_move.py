@@ -85,6 +85,7 @@ class ApiAccountMove(models.Model):
                 'journal_id': journal.id,
                 'date': self.date or fields.Date.today(),
                 'ref': self.name,
+                'api_move_id': self.id,
                 'line_ids': self._prepare_move_lines(),
             }
             
