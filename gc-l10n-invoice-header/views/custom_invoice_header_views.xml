@@ -55,7 +55,7 @@
         </template>
 
         <!-- 🧹 Eliminar campos de vencimiento y plazos de la vista original -->
-            <template t-name="gc-l10n-invoice-header.remove_terms_from_invoice" inherit_id="l10n_ar.report_invoice_document">
+            <template t-name="gc-l10n-invoice-header.remove_terms_from_invoice" inherit_id="l10n_ar.report_invoice_document" priority="99">
 
                 <!-- Oculta el bloque de "Fecha de vencimiento" -->
                 <xpath expr="//div[@id='informations']//t[@t-if='o.invoice_date_due']" position="replace"/>
