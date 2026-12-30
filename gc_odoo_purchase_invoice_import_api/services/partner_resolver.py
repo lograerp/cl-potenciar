@@ -2,9 +2,12 @@ from .payload_validator import PayloadValidator
 
 
 class PartnerResolutionResult:
-    def __init__(self, partner=None, error=None):
+    def __init__(self, partner=None, error=None, ambiguous=False):
         self.partner = partner
         self.error = error
+        # True cuando el CUIT está duplicado y no hay una única empresa para
+        # elegir. El importer NO debe crear un contacto nuevo.
+        self.ambiguous = ambiguous
 
 
 class PartnerResolver:
@@ -19,7 +22,9 @@ class PartnerResolver:
        informado, sin filtrar por `supplier_rank` (un contacto que hoy solo
        es cliente sigue siendo válido para recibir una factura de compra;
        bug real encontrado en el prototipo anterior al filtrar por
-       supplier_rank > 0).
+       supplier_rank > 0). Los matches se colapsan a su commercial partner:
+       si queda uno solo se usa. Si quedan varios pero solo uno es empresa
+       (`is_company`), se usa esa. En cualquier otro caso -> ambiguo.
     2. Si no hay match, crea un res.partner nuevo a partir del bloque
        `partner` del payload.
 
@@ -37,9 +42,32 @@ class PartnerResolver:
             return PartnerResolutionResult(error="CUIT vacío, no se puede resolver el proveedor.")
 
         candidates = self.env['res.partner'].sudo().search([('vat', '!=', False)])
-        for partner in candidates:
-            if PayloadValidator.normalize_cuit(partner.vat) == cuit_normalizado:
-                return PartnerResolutionResult(partner=partner)
+        matches = candidates.filtered(
+            lambda p: PayloadValidator.normalize_cuit(p.vat) == cuit_normalizado
+        )
+        # Odoo copia el vat (campo comercial) a los contactos hijos, así que
+        # un mismo CUIT aparece en la empresa y en cada contacto/dirección.
+        # Se colapsa a la empresa (commercial partner) para no depender del
+        # orden de búsqueda ni facturar contra un contacto hijo.
+        commercial = matches.mapped('commercial_partner_id')
+        if len(commercial) == 1:
+            return PartnerResolutionResult(partner=commercial)
+        if len(commercial) > 1:
+            # Puede haber personas sueltas cargadas con el CUIT de la empresa.
+            companies = commercial.filtered('is_company')
+            if len(companies) == 1:
+                return PartnerResolutionResult(partner=companies)
+            duplicated = companies or commercial
+            return PartnerResolutionResult(
+                ambiguous=True,
+                error="CUIT %s duplicado: coincide con %s %s (ids %s)."
+                % (
+                    cuit_normalizado,
+                    len(duplicated),
+                    'empresas distintas' if companies else 'contactos y ninguno es empresa',
+                    ', '.join(str(i) for i in sorted(duplicated.ids)),
+                ),
+            )
 
         return PartnerResolutionResult(
             error="Proveedor no encontrado para CUIT %s." % cuit_normalizado

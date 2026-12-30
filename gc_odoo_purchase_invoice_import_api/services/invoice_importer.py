@@ -229,6 +229,23 @@ class InvoiceImporter:
                 found = resolver.resolve(cuit_normalizado)
                 if found.partner:
                     partner = found.partner
+                elif found.ambiguous:
+                    # CUIT duplicado sin una única empresa: no se elige uno al
+                    # azar ni se crea otro más. Requiere revisión manual.
+                    message = (
+                        "%s Informar partner.odoo.partner_id o unificar los contactos "
+                        "en Odoo." % found.error
+                    )
+                    log.sudo().write({
+                        'state': 'pending_review',
+                        'error_message': message,
+                        'warnings': json.dumps(warnings, ensure_ascii=False) if warnings else False,
+                        'our_checks': json.dumps(our_checks, ensure_ascii=False) if our_checks else False,
+                    })
+                    return ImportOutcome(
+                        'pending_review', 422, message=message, log=log,
+                        warnings=warnings, checks=our_checks,
+                    )
                 else:
                     partner = resolver.create_from_payload(partner_block)
                     warnings.append(

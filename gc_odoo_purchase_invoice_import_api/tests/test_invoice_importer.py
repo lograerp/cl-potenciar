@@ -246,6 +246,105 @@ class TestInvoiceImporter(TransactionCase):
         self.assertEqual(self.env['res.partner'].search_count([]), count_before)
         self.assertFalse(any('Contacto creado' in warning for warning in outcome.warnings))
 
+    # 4c. El CUIT coincide con la empresa y con un contacto hijo (Odoo copia
+    # el vat a los hijos) -> se usa la empresa (commercial partner), no el hijo
+    def test_missing_partner_with_policy_create_resolves_commercial_partner(self):
+        company = self.env['res.partner'].create({
+            'name': 'Empresa Con Contactos SRL',
+            'vat': '30999999995',
+            'company_type': 'company',
+        })
+        # Nombre que ordena antes que la empresa: el resolver no puede
+        # depender del orden de búsqueda para elegir.
+        child = self.env['res.partner'].create({
+            'name': 'AAA Contacto Administración',
+            'parent_id': company.id,
+            'type': 'contact',
+        })
+        self.assertEqual(child.vat, company.vat)
+        payload = self._payload()
+        payload['partner']['odoo']['partner_id'] = None
+        payload['partner']['odoo']['policy_if_missing'] = 'create'
+        payload['partner']['cuit'] = '30-99999999-5'
+        count_before = self.env['res.partner'].search_count([])
+
+        outcome = self._importer().import_payload(payload)
+
+        self.assertEqual(outcome.status, 'created')
+        self.assertEqual(outcome.move.partner_id, company)
+        self.assertEqual(self.env['res.partner'].search_count([]), count_before)
+
+    # 4d. El CUIT coincide con DOS empresas distintas -> pending_review: no se
+    # elige una al azar ni se crea un tercer contacto
+    def test_missing_partner_with_policy_create_ambiguous_cuit_returns_pending_review(self):
+        for name in ('Duplicada Uno SA', 'Duplicada Dos SA'):
+            self.env['res.partner'].create({
+                'name': name,
+                'vat': '30888888884',
+                'company_type': 'company',
+            })
+        payload = self._payload()
+        payload['partner']['odoo']['partner_id'] = None
+        payload['partner']['odoo']['policy_if_missing'] = 'create'
+        payload['partner']['cuit'] = '30888888884'
+        partners_before = self.env['res.partner'].search_count([])
+        moves_before = self._move_count()
+
+        outcome = self._importer().import_payload(payload)
+
+        self.assertEqual(outcome.status, 'pending_review')
+        self.assertEqual(outcome.http_status, 422)
+        self.assertIn('30888888884', outcome.message)
+        self.assertEqual(outcome.log.state, 'pending_review')
+        self.assertEqual(self.env['res.partner'].search_count([]), partners_before)
+        self.assertEqual(self._move_count(), moves_before)
+
+    # 4e. El CUIT coincide con una empresa y con personas sueltas (sin
+    # parent_id) -> se usa la única empresa
+    def test_missing_partner_with_policy_create_prefers_only_company(self):
+        self.env['res.partner'].create({
+            'name': 'AAA Persona Suelta',
+            'vat': '30777777773',
+            'company_type': 'person',
+        })
+        company = self.env['res.partner'].create({
+            'name': 'Unica Empresa SA',
+            'vat': '30777777773',
+            'company_type': 'company',
+        })
+        payload = self._payload()
+        payload['partner']['odoo']['partner_id'] = None
+        payload['partner']['odoo']['policy_if_missing'] = 'create'
+        payload['partner']['cuit'] = '30777777773'
+        count_before = self.env['res.partner'].search_count([])
+
+        outcome = self._importer().import_payload(payload)
+
+        self.assertEqual(outcome.status, 'created')
+        self.assertEqual(outcome.move.partner_id, company)
+        self.assertEqual(self.env['res.partner'].search_count([]), count_before)
+
+    # 4f. Varias personas sueltas y ninguna empresa -> no hay criterio para
+    # elegir: pending_review
+    def test_missing_partner_with_policy_create_only_persons_returns_pending_review(self):
+        for name in ('Persona Uno', 'Persona Dos'):
+            self.env['res.partner'].create({
+                'name': name,
+                'vat': '20666666661',
+                'company_type': 'person',
+            })
+        payload = self._payload()
+        payload['partner']['odoo']['partner_id'] = None
+        payload['partner']['odoo']['policy_if_missing'] = 'create'
+        payload['partner']['cuit'] = '20666666661'
+        moves_before = self._move_count()
+
+        outcome = self._importer().import_payload(payload)
+
+        self.assertEqual(outcome.status, 'pending_review')
+        self.assertEqual(outcome.http_status, 422)
+        self.assertEqual(self._move_count(), moves_before)
+
     # 5. Partner ausente + policy_if_missing=review -> pending_review, no crea factura
     def test_missing_partner_with_policy_review_returns_pending_review(self):
         payload = self._payload()

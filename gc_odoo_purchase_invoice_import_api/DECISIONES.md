@@ -40,6 +40,13 @@ Si `partner.odoo.partner_id` no viene informado:
   match, se usa ese contacto (sin crear nada nuevo). Si no hay match, se
   crea un `res.partner` nuevo desde el bloque `partner` del payload y se
   agrega un warning `"Contacto creado: ..."`.
+  - Odoo copia el `vat` a los contactos hijos (es un campo comercial), así
+    que un CUIT suele coincidir con la empresa y con sus contactos. Los
+    matches se colapsan a `commercial_partner_id`: si queda uno solo se usa
+    ese (nunca un contacto hijo). Si quedan varios pero solo uno es empresa
+    (`is_company`), se usa la empresa. Si hay más de una empresa con el mismo
+    CUIT (o varias personas y ninguna empresa), responde `422 pending_review` sin crear
+    factura ni contacto (antes tomaba el primero según el orden de búsqueda).
 - cualquier otro valor (`"review"`, ausente, o cualquier string no
   reconocido): no se crea la factura ni el contacto. Se responde
   `422 pending_review` (nuevo estado de log `pending_review`). Se eligió

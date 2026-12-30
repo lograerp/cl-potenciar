@@ -181,7 +181,10 @@ Si `partner.odoo.partner_id` no viene informado, se usa
 `partner.odoo.policy_if_missing`:
 
 - `"create"`: busca por CUIT normalizado entre **todos** los contactos con
-  CUIT cargado (sin filtrar por proveedor); si no hay match, **crea el
+  CUIT cargado (sin filtrar por proveedor). Si el CUIT está repetido y solo
+  uno de los contactos es empresa, usa la empresa; si hay más de una empresa
+  (o ninguna), responde `422 pending_review` con el error de CUIT duplicado
+  y los ids en conflicto. Si no hay match, **crea el
   contacto** (`res.partner`, empresa, país Argentina, tipo de identificación
   CUIT, `supplier_rank=1`) desde los datos del bloque `partner`
   (`name`, `address`, `city`, `postal_code`, `odoo.state_id`,
