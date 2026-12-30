@@ -1,5 +1,34 @@
 # 📝 Changelog - GC Odoo Potenciar API
 
+## [16.0.2.5.0] - 2026-12-30
+
+- **Reversiones**: `reversal: true` genera el asiento con el debe y el haber invertidos.
+- **Contacto secundario**: cada línea del tipo de operación define si usa el contacto principal o el secundario, que se manda en `secondary_partner_vat` y `secondary_partner_name`.
+- **Documentación**: se corrigió la autenticación (el token va en el header) y se quitaron opciones y tipos de operación que ya no existen.
+
+## [16.0.2.4.0] - 2026-12-30
+
+- El asiento contable queda vinculado a su movimiento de la API.
+- Los movimientos procesados con éxito no se pueden eliminar.
+- Los movimientos se muestran y se buscan por su referencia externa.
+- Traducción al español.
+
+## [16.0.2.3.0] - 2026-12-17
+
+- Se aceptan API Keys nativas de Odoo como token, además de los tokens OAuth.
+
+## [16.0.2.2.7] - 2026-12-15
+
+- La instalación reutiliza las cuentas y el diario existentes, y crea solo los que faltan.
+
+## [16.0.2.2.6] - 2026-12-15
+
+- Se crean 57 tipos de operación al instalar el módulo.
+
+> No se registraron en este archivo los cambios entre la 1.2.3 y la 16.0.2.2.6. Están en el historial de git.
+
+---
+
 ## [1.2.3] - 2024-11-10
 
 ### 🧹 **Limpieza de Endpoints Legacy**

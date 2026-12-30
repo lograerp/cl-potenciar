@@ -1,216 +1,97 @@
-# ⚙️ Configuración del Módulo GC Odoo Potenciar API
+# Configuración de GC Odoo Potenciar API
 
-## 📋 Checklist de Instalación
+## 1. Instalar el módulo
 
-### ✅ **Paso 1: Dependencias Python**
+1. Copiar `gc_odoo_potenciar_api` a un directorio del `addons_path`.
+2. Actualizar la lista de aplicaciones e instalar "GC Odoo Potenciar API".
+
+Depende de `account`, `l10n_ar`, `web` y `auth_oauth`, que vienen con Odoo. No necesita paquetes de Python adicionales.
+
+Para pasar a una versión nueva, actualizar el módulo y reiniciar Odoo:
+
 ```bash
-# En el servidor/contenedor donde corre Odoo
-pip install PyJWT>=2.8.0
+odoo -d mi_empresa -u gc_odoo_potenciar_api --stop-after-init
 ```
 
-### ✅ **Paso 2: Módulos Odoo Requeridos**
-Asegúrate de que estos módulos estén instalados:
-- `base` ✓ (viene por defecto)
-- `account` ✓ (módulo de contabilidad)
-- `web` ✓ (viene por defecto)
-- `auth_oauth` ⚠️ (instalar si no está)
+Verificar que responda:
 
-### ✅ **Paso 3: Instalar el Módulo**
-1. Copiar la carpeta `gc_odoo_potenciar_api` a tu directorio de addons
-2. Actualizar lista de aplicaciones en Odoo
-3. Buscar e instalar "GC Odoo Potenciar API"
-
-### ✅ **Paso 4: Verificar Instalación**
-Acceder a:
-```
-http://tu-servidor:puerto/api/v1/health
+```bash
+curl http://localhost:8069/api/v1/health
 ```
 
-Deberías ver:
 ```json
-{
-  "status": "ok",
-  "service": "Potenciar API",
-  "databases": ["db1", "db2"],
-  "timestamp": "2024-11-10 15:30:00"
-}
+{"status": "ok", "service": "Potenciar API", "timestamp": "2026-12-30 15:30:00"}
 ```
 
-## 🔑 Configuración OAuth (Requerida)
+## 2. Preparar el usuario de la API
 
-### **Opción A: OAuth Provider Personalizado**
+La API opera con los permisos del usuario dueño del token. Ese usuario necesita permisos para crear asientos contables y, si la API va a crear contactos nuevos, para crear contactos.
 
-1. **Ir a Configuración > Usuarios y Compañías > Proveedores OAuth**
+La forma recomendada de autenticarse es una API Key nativa de Odoo:
 
-2. **Crear Nuevo Proveedor**:
-   - **Nombre**: Mi API Provider
-   - **Client ID**: `api_client_id`
-   - **Client Secret**: `tu_secret_super_secreto`
-   - **Cuerpo de autorización**: `web_server`
-   - **URL de autorización**: `http://tu-servidor/oauth/authorize`
-   - **URL de token de acceso**: `http://tu-servidor/oauth/access_token`
-   - **Alcance**: `api_access`
+1. Iniciar sesión con el usuario de la API.
+2. Ir a `Mi perfil > Seguridad de la cuenta > Nueva clave API`.
+3. Copiar la clave: Odoo la muestra una sola vez.
 
-3. **Configurar Usuario**:
-   - Ir al usuario que usará la API
-   - En la pestaña "OAuth" asignar un token manualmente
-   - O configurar flujo OAuth completo
+También se acepta el token OAuth del usuario (campo `oauth_access_token`), si la base ya usa un proveedor OAuth.
 
-### **Opción B: Token Manual (Desarrollo)**
+## 3. Configurar los tipos de operación
 
-Para desarrollo rápido, puedes asignar un token directamente:
+Están en `Potenciar API > Tipos de Operación`. El módulo crea 57 al instalarse.
 
-1. **Ir a Configuración > Usuarios y Compañías > Usuarios**
-2. **Editar el usuario** que usará la API
-3. **En la pestaña "Acceso"**, asignar:
-   - **OAuth Provider**: (el que creaste)
-   - **OAuth User ID**: `usuario_api`
-   - **OAuth Access Token**: `tu_token_de_acceso_123456`
+**Datos del tipo:**
 
-## 🏭 Configurar Tipos de Operación
+| Campo | Uso |
+|---|---|
+| Código | Es el `operation_type_code` que manda la API. Único por compañía |
+| Diario Contable | Diario de los asientos |
+| Partner Requerido | Hace obligatorio `partner_vat` |
 
-Los tipos de operación definen cómo se crean los asientos automáticamente.
+**Datos de cada línea:**
 
-### **Acceder al Menú**
-```
-Contabilidad > Configuración > API Potenciar > Tipos de Operación
-```
+| Campo | Uso |
+|---|---|
+| Descripción | Etiqueta del apunte |
+| Cuenta Contable | Cuenta del apunte |
+| Debe/Haber | Lado de la línea. Con `reversal`, la API usa el opuesto |
+| Contacto | Principal (por defecto) o Secundario |
+| Tipo de Importe | Importe desde API: el total de la operación. Porcentaje del Total: el porcentaje indicado. Calculado: la diferencia que balancea el asiento, del lado que haga falta |
 
-### **Ejemplo: Tipo de Operación "Venta"**
+Al duplicar un tipo, la copia queda **sin código**. Hay que asignarle uno para poder usarla desde la API.
 
-**Datos Principales**:
-- **Nombre**: Ingreso por Ventas
-- **Código**: `SALE_INCOME`
-- **Tipo de Asiento**: `out_invoice` (Factura de Cliente)
-- **Diario**: Ventas (o el que corresponda)
-- **Activo**: ✓
+### Contacto secundario
 
-**Líneas del Tipo de Operación**:
+Para operaciones entre dos contactos, como una intertransferencia:
 
-1. **Línea Cuenta por Cobrar**:
-   - **Nombre**: Cuenta por Cobrar
-   - **Cuenta**: 1.1.05.001 (Deudores por Ventas)
-   - **Debe/Haber**: Debe
-   - **Tipo de Importe**: Monto Total
-   - **Partner Requerido**: ✓
+1. Abrir el tipo de operación.
+2. En la línea que corresponde al segundo contacto, poner **Contacto** en **Secundario**.
+3. Guardar.
 
-2. **Línea Ingreso por Ventas**:
-   - **Nombre**: Ingreso por Ventas
-   - **Cuenta**: 4.1.01.001 (Ventas)
-   - **Debe/Haber**: Haber
-   - **Tipo de Importe**: Calculado (se equilibra automáticamente)
-   - **Partner Requerido**: ✗
+Desde ese momento, `secondary_partner_vat` es obligatorio para ese tipo. Coordinar el cambio con el sistema que llama a la API: los pedidos que no lo manden se rechazan. Al revés, si ninguna línea está en Secundario, se rechazan los pedidos que sí lo manden.
 
-### **Ejemplo: Tipo de Operación "Compra"**
+## 4. Probar
 
-**Datos Principales**:
-- **Nombre**: Gasto por Compras
-- **Código**: `PURCHASE_EXPENSE`
-- **Tipo de Asiento**: `in_invoice` (Factura de Proveedor)
-
-**Líneas**:
-
-1. **Línea Gasto**:
-   - **Cuenta**: 5.1.01.001 (Gastos)
-   - **Debe/Haber**: Debe
-   - **Tipo de Importe**: Calculado
-
-2. **Línea Cuenta por Pagar**:
-   - **Cuenta**: 2.1.01.001 (Proveedores)
-   - **Debe/Haber**: Haber
-   - **Tipo de Importe**: Monto Total
-   - **Partner Requerido**: ✓
-
-## 🔧 Configuraciones Adicionales
-
-### **Parámetros del Sistema**
-Puedes configurar algunos parámetros en:
-```
-Configuración > Técnico > Parámetros > Parámetros del Sistema
-```
-
-- **`api_jwt_secret`**: Clave secreta para JWT (por defecto: `default_secret_change_me`)
-
-### **Permisos de Usuario**
-El usuario API debe tener permisos de:
-- **Contabilidad**: Al menos "Usuario" o "Administrador de Facturas"
-- **Contactos**: Para crear/modificar partners
-- **API Access**: Si has configurado grupos específicos
-
-## 🧪 Pruebas Básicas
-
-### **1. Health Check**
-```bash
-curl -X GET http://localhost:8069/api/v1/health
-```
-
-### **2. Test Endpoint**
-```bash
-curl -X GET http://localhost:8069/api/v1/test
-```
-
-### **3. Documentación Swagger**
-Abrir en navegador:
-```
-http://localhost:8069/api/v1/docs
-```
-
-### **4. Primer Asiento de Prueba**
 ```bash
 curl -X POST http://localhost:8069/api/v1/account-moves \
   -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $TOKEN" \
   -d '{
-    "database": "mi_base_datos",
-    "oauth_access_token": "tu_token_aqui",
-    "operation_type_code": "SALE_INCOME",
-    "amount": 1000.0,
-    "date": "2024-11-10",
-    "partner_vat": "20123456789",
+    "database": "mi_empresa",
+    "operation_type_code": "01",
+    "amount": 1000.00,
+    "date": "2026-12-30",
+    "partner_vat": "30685141694",
     "partner_name": "Cliente Test",
-    "description": "Venta de prueba"
+    "external_reference": "PRUEBA-0001"
   }'
 ```
 
-## ❗ Troubleshooting Común
+El asiento queda en borrador y el pedido se ve en `Potenciar API > API Moves`. Los movimientos procesados con éxito no se pueden eliminar, así que conviene probar en una base de desarrollo.
 
-### **Error: "Module not found"**
-- Verificar que el módulo esté en el addons_path
-- Reiniciar Odoo después de copiar archivos
-- Actualizar lista de aplicaciones
+## Problemas frecuentes
 
-### **Error: "PyJWT not found"**
-```bash
-# Instalar en el entorno de Python de Odoo
-pip install PyJWT>=2.8.0
+La lista de errores de la API está en el [README](README.md#errores).
 
-# O si usas contenedor Docker:
-docker exec -it tu_contenedor_odoo pip install PyJWT>=2.8.0
-```
-
-### **Error: "OAuth token invalid"**
-- Verificar que el usuario tenga un token OAuth válido
-- El token debe estar activo y no expirado
-- El usuario debe tener permisos adecuados
-
-### **Error: "Operation type not found"**
-- Crear al menos un tipo de operación
-- Verificar que el código coincida exactamente
-- El tipo de operación debe estar activo
-
-### **Error: "Database not found"**
-- Verificar nombre de base de datos
-- La base debe estar disponible en la instancia
-- Verificar permisos de acceso
-
-## 📞 Soporte
-
-Si tienes problemas:
-
-1. **Revisar logs de Odoo** para errores detallados
-2. **Usar Swagger UI** para probar endpoints interactivamente
-3. **Verificar configuración** paso a paso con este checklist
-4. **Probar con datos mínimos** antes de casos complejos
-
----
-
-¡Listo! Con esta configuración tu API debería estar funcionando perfectamente. 🚀
+- **Las rutas `/api/v1/...` dan 404:** el módulo no está instalado en la base. Si el servidor tiene varias bases, revisar también el `dbfilter`.
+- **Errores de columna inexistente después de actualizar el código:** falta actualizar el módulo con `-u gc_odoo_potenciar_api`.
+- **La instalación se corta por cuentas o diarios que no coinciden:** un código que usa el módulo ya está ocupado por una cuenta o un diario con otro nombre. El mensaje indica cuáles.
