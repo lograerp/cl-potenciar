@@ -59,6 +59,7 @@
                             <field name="move_type"/>
                             <field name="date"/>
                             <field name="journal_code"/>
+                            <field name="is_reversal"/>
                         </group>
                         <group name="partner_info">
                             <field name="partner_name"/>
@@ -87,6 +88,7 @@
                                 <tree editable="bottom">
                                     <field name="name"/>
                                     <field name="account_id"/>
+                                    <field name="partner_id" optional="show"/>
                                     <field name="debit" sum="Total Debe"/>
                                     <field name="credit" sum="Total Haber"/>
                                     <field name="analytic_account_code" optional="hide"/>
@@ -122,6 +124,7 @@
                 <filter name="filter_received" string="Received" domain="[('state', '=', 'received')]"/>
                 <filter name="filter_processing" string="Processing" domain="[('state', '=', 'processing')]"/>
                 <filter name="filter_done" string="Done" domain="[('state', '=', 'done')]"/>
+                <filter name="filter_reversal" string="Reversals" domain="[('is_reversal', '=', True)]"/>
                 <filter name="filter_error" string="Error" domain="[('state', '=', 'error')]"/>
                 <filter name="filter_retry" string="Ready for Retry" domain="[('state', '=', 'retry')]"/>
                 

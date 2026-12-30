@@ -331,6 +331,9 @@ curl -X POST http://localhost:8069/api/v1/account-moves/batch \
 |-------|-------------|
 | `partner_vat` | CUIT/VAT del partner (requerido si el tipo lo necesita) |
 | `partner_name` | Nombre del partner |
+| `secondary_partner_vat` | CUIT/VAT del contacto secundario (obligatorio si el tipo tiene líneas con contacto Secundario; se rechaza si no tiene ninguna) |
+| `secondary_partner_name` | Nombre del contacto secundario |
+| `reversal` | `true` genera el asiento con el debe y el haber invertidos. El importe va siempre en positivo y la `external_reference` debe ser distinta de la original |
 | `external_reference` | Referencia externa o identificador del sistema externo (único por BD) |
 | `description` | Descripción de la operación |
 

@@ -60,6 +60,9 @@ Crear un asiento contable individual
 **Parámetros opcionales:**
 - `partner_vat`: CUIT del partner
 - `partner_name`: Nombre del partner
+- `secondary_partner_vat`: CUIT del contacto secundario
+- `secondary_partner_name`: Nombre del contacto secundario
+- `reversal`: `true` invierte el debe y el haber
 - `external_reference`: Referencia externa
 - `description`: Descripción
 

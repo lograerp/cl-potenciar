@@ -28,6 +28,9 @@ class ApiAccountMove(models.Model):
     partner_vat = fields.Char(string='Partner VAT')
     journal_code = fields.Char(string='Journal Code')
     date = fields.Date(string='Date')
+    is_reversal = fields.Boolean(
+        string='Reversal', readonly=True,
+        help='The API requested this move with debit and credit swapped')
     
     # Estado del procesamiento
     state = fields.Selection([
@@ -200,7 +203,7 @@ class ApiAccountMove(models.Model):
                 'account_id': line._get_account_id(),
                 'debit': line.debit,
                 'credit': line.credit,
-                'partner_id': partner_id,
+                'partner_id': line.partner_id.id or partner_id,
             }
             vals = (0, 0, line_data)
             line_vals.append(vals)
@@ -249,6 +252,9 @@ class ApiAccountMoveLine(models.Model):
     move_id = fields.Many2one('api.account.move', string='API Move', required=True, ondelete='cascade')
     name = fields.Char(string='Label', required=True)
     account_id = fields.Many2one('account.account', string='Account', required=True)
+    partner_id = fields.Many2one(
+        'res.partner', string='Secondary Partner',
+        help='If empty, the line uses the main partner of the move')
     debit = fields.Monetary(string='Debe', currency_field='currency_id')
     credit = fields.Monetary(string='Haber', currency_field='currency_id')
     currency_id = fields.Many2one('res.currency', string='Currency', 

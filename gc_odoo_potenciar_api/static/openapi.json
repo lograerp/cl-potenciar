@@ -49,6 +49,34 @@
                     "description": "Acreditación fondos billetera - Ciclo 20/05/2026"
                   }
                 },
+                "intertransferencia": {
+                  "summary": "Intertransferencia con dos contactos",
+                  "description": "Cada línea usa el contacto (principal o secundario) configurado en el tipo de operación.",
+                  "value": {
+                    "database": "potenciar_prod",
+                    "operation_type_code": "INTERTRANSFERENCIA",
+                    "amount": 1000.00,
+                    "date": "2026-05-20",
+                    "partner_vat": "20345678901",
+                    "partner_name": "Distribuidora Norte S.A.",
+                    "secondary_partner_vat": "30712345678",
+                    "secondary_partner_name": "Comercial del Sur S.R.L.",
+                    "external_reference": "INT-20260520-0001"
+                  }
+                },
+                "reversion": {
+                  "summary": "Reversión de un cobro",
+                  "description": "Mismo tipo de operación e importe positivo, con el debe y el haber invertidos. Lleva su propia referencia externa.",
+                  "value": {
+                    "database": "potenciar_prod",
+                    "operation_type_code": "CRED_BILLETERA",
+                    "amount": 5850.00,
+                    "date": "2026-05-21",
+                    "partner_vat": "20345678901",
+                    "reversal": true,
+                    "external_reference": "BIL-20260520-000741-REV"
+                  }
+                },
                 "ajuste_sin_partner": {
                   "summary": "Ajuste contable sin partner",
                   "description": "Asiento de ajuste interno que no requiere partner.",
@@ -445,6 +473,19 @@
             "type": "string",
             "description": "Nombre del partner (opcional, se usa al crear uno nuevo)"
           },
+          "secondary_partner_vat": {
+            "type": "string",
+            "description": "CUIT/VAT del contacto secundario. Se aplica a las líneas configuradas con contacto Secundario en el tipo de operación. Obligatorio si el tipo tiene alguna; se rechaza si no tiene ninguna"
+          },
+          "secondary_partner_name": {
+            "type": "string",
+            "description": "Nombre del contacto secundario (opcional, se usa al crear uno nuevo)"
+          },
+          "reversal": {
+            "type": "boolean",
+            "default": false,
+            "description": "Si es true, el asiento se genera con el debe y el haber invertidos. El importe se envía siempre en positivo"
+          },
           "external_reference": {
             "type": "string",
             "description": "Referencia externa única para idempotencia (opcional)"
@@ -523,6 +564,19 @@
           "partner_name": {
             "type": "string",
             "description": "Nombre del partner (opcional)"
+          },
+          "secondary_partner_vat": {
+            "type": "string",
+            "description": "CUIT/VAT del contacto secundario. Se aplica a las líneas configuradas con contacto Secundario en el tipo de operación. Obligatorio si el tipo tiene alguna; se rechaza si no tiene ninguna"
+          },
+          "secondary_partner_name": {
+            "type": "string",
+            "description": "Nombre del contacto secundario (opcional, se usa al crear uno nuevo)"
+          },
+          "reversal": {
+            "type": "boolean",
+            "default": false,
+            "description": "Si es true, el asiento se genera con el debe y el haber invertidos. El importe se envía siempre en positivo"
           },
           "external_reference": {
             "type": "string",

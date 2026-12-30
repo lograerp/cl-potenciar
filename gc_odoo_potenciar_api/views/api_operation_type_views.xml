@@ -59,6 +59,7 @@
                                     <field name="name"/>
                                     <field name="account_id"/>
                                     <field name="debit_credit"/>
+                                    <field name="partner_type"/>
                                     <field name="amount_type"/>
                                     <field name="percentage" attrs="{'invisible': [('amount_type', '!=', 'percentage')], 'required': [('amount_type', '=', 'percentage')]}"/>
                                     <field name="analytic_account_id" optional="hide"/>

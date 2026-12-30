@@ -53,6 +53,13 @@ class ApiOperationLine(models.Model):
         help='Porcentaje del total cuando el tipo es "Porcentaje del Total"'
     )
     
+    partner_type = fields.Selection([
+        ('main', 'Principal'),
+        ('secondary', 'Secundario'),
+    ], string='Contacto', required=True, default='main',
+       help='Contacto de esta línea. "Secundario" usa el que se envía en '
+            'secondary_partner_vat, que pasa a ser obligatorio en la API')
+
     analytic_account_id = fields.Many2one(
         'account.analytic.account',
         string='Cuenta Analítica',

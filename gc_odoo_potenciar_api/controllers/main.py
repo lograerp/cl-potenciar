@@ -57,6 +57,20 @@ class PotenciarAPIController(http.Controller):
             })
         return partner
 
+    def _get_payload_error(self, operation_type, data):
+        """Valida reversal y el contacto secundario. Devuelve el error o None."""
+        # Solo booleanos: el texto "false" es verdadero en Python e invertiría el asiento
+        if not isinstance(data.get('reversal') or False, bool):
+            return 'Invalid "reversal" value. Expected true or false'
+
+        uses_secondary = 'secondary' in operation_type.line_ids.mapped('partner_type')
+        if uses_secondary and not data.get('secondary_partner_vat'):
+            return 'secondary_partner_vat is required for this operation type'
+        if not uses_secondary and (
+                data.get('secondary_partner_vat') or data.get('secondary_partner_name')):
+            return f'Operation type "{operation_type.code}" has no lines for a secondary partner'
+        return None
+
     @http.route('/api/v1/account-moves', type='json', auth='none', methods=['POST'], csrf=False)
     def create_account_move(self, **kwargs):
         """Crear un account move usando tipos de operación predefinidos"""
@@ -153,6 +167,13 @@ class PotenciarAPIController(http.Controller):
                     return {
                         'success': False,
                         'error': f'Operation type "{operation_type_code}" has no configured lines'
+                    }
+
+                payload_error = self._get_payload_error(operation_type, data)
+                if payload_error:
+                    return {
+                        'success': False,
+                        'error': payload_error
                     }
 
                 # Crear o buscar el partner si es necesario
@@ -339,6 +360,14 @@ class PotenciarAPIController(http.Controller):
                             })
                             continue
 
+                        payload_error = self._get_payload_error(operation_type, move_data)
+                        if payload_error:
+                            errors.append({
+                                'index': i,
+                                'error': f'Move {i+1}: {payload_error}'
+                            })
+                            continue
+
                         # Crear o buscar el partner si es necesario
                         partner = None
                         if partner_vat or operation_type.partner_required:
@@ -431,6 +460,12 @@ class PotenciarAPIController(http.Controller):
         :return: Dict con success, move_id, move_name o error
         """
         try:
+            reversal = bool(api_data.get('reversal'))
+            secondary_partner = None
+            if api_data.get('secondary_partner_vat'):
+                secondary_partner = self._get_or_create_partner_from_vat(
+                    env, api_data['secondary_partner_vat'], api_data.get('secondary_partner_name'))
+
             # Generar UUID único para este movimiento
             move_uuid = str(uuid.uuid4())
             
@@ -443,6 +478,7 @@ class PotenciarAPIController(http.Controller):
                 'partner_vat': partner.vat if partner else None,
                 'date': api_data.get('date'),  # Usar la fecha proporcionada en la API
                 'external_reference': api_data.get('external_reference'),  # Referencia externa
+                'reversal': reversal,
                 'lines': []
             }
             
@@ -466,6 +502,9 @@ class PotenciarAPIController(http.Controller):
                     'debit': line_amount if line.debit_credit == 'debit' else 0.0,
                     'credit': line_amount if line.debit_credit == 'credit' else 0.0,
                 }
+
+                if line.partner_type == 'secondary':
+                    line_data['partner_id'] = secondary_partner.id
 
                 # Agregar cuenta analítica si está configurada
                 if line.analytic_account_id:
@@ -498,11 +537,19 @@ class PotenciarAPIController(http.Controller):
                     'credit': credit,
                 }
 
+                if line.partner_type == 'secondary':
+                    line_data['partner_id'] = secondary_partner.id
+
                 # Agregar cuenta analítica si está configurada
                 if line.analytic_account_id:
                     line_data['analytic_account_code'] = line.analytic_account_id.code
 
                 move_data['lines'].append(line_data)
+
+            # Al final, para que las líneas calculadas también queden invertidas
+            if reversal:
+                for line_data in move_data['lines']:
+                    line_data['debit'], line_data['credit'] = line_data['credit'], line_data['debit']
 
             # Crear el registro api.account.move
             api_move = self._create_api_move(
@@ -607,6 +654,7 @@ class PotenciarAPIController(http.Controller):
             'journal_code': move_data.get('journal_code'),
             'date': move_data.get('date'),
             'external_reference': move_data.get('external_reference'),
+            'is_reversal': move_data.get('reversal', False),
             'api_data': json.dumps(move_data),
             'database_name': database,
             'api_user': username,
@@ -651,6 +699,7 @@ class PotenciarAPIController(http.Controller):
             'move_id': move_id,
             'name': line_data['name'],
             'account_id': account_id,
+            'partner_id': line_data.get('partner_id'),
             'debit': debit,
             'credit': credit,
             'analytic_account_code': line_data.get('analytic_account_code'),

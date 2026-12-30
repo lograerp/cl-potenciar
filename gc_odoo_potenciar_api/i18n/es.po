@@ -810,3 +810,28 @@ msgstr "No se encontró el diario con código: %s"
 #, python-format
 msgid "Account is required for line: %s"
 msgstr "La cuenta es obligatoria en la línea: %s"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_account_move__is_reversal
+msgid "Reversal"
+msgstr "Reversión"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,help:gc_odoo_potenciar_api.field_api_account_move__is_reversal
+msgid "The API requested this move with debit and credit swapped"
+msgstr "La API pidió este movimiento con el debe y el haber invertidos"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,field_description:gc_odoo_potenciar_api.field_api_account_move_line__partner_id
+msgid "Secondary Partner"
+msgstr "Contacto secundario"
+
+#. module: gc_odoo_potenciar_api
+#: model:ir.model.fields,help:gc_odoo_potenciar_api.field_api_account_move_line__partner_id
+msgid "If empty, the line uses the main partner of the move"
+msgstr "Si está vacío, la línea usa el contacto principal del movimiento"
+
+#. module: gc_odoo_potenciar_api
+#: model_terms:ir.ui.view,arch_db:gc_odoo_potenciar_api.view_api_account_move_search
+msgid "Reversals"
+msgstr "Reversiones"
