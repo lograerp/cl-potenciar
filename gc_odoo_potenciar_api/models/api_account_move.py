@@ -10,6 +10,7 @@ class ApiAccountMove(models.Model):
     _name = 'api.account.move'
     _description = 'API Account Move - Intermediate Model'
     _order = 'create_date desc'
+    _rec_names_search = ['external_reference', 'name']
 
     # Identificador único de la llamada API
     api_uuid = fields.Char(string='API UUID', required=True, index=True, 
@@ -62,6 +63,9 @@ class ApiAccountMove(models.Model):
          'External reference must be unique per database!')
     ]
     
+    def name_get(self):
+        return [(move.id, move.external_reference or move.name) for move in self]
+
     @api.ondelete(at_uninstall=False)
     def _unlink_except_done(self):
         done = self.filtered(lambda m: m.state == 'done')

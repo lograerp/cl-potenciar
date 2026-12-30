@@ -32,3 +32,16 @@ class TestAccountMoveApiLink(TransactionCase):
         self.assertEqual(self.api_move.state, 'done', self.api_move.error_message)
         self.assertEqual(move.api_move_id, self.api_move)
         self.assertEqual(self.api_move.created_move_id, move)
+
+    def test_api_move_displays_external_reference(self):
+        self.api_move.external_reference = 'EXT-123'
+        self.assertEqual(self.api_move.display_name, 'EXT-123')
+
+    def test_api_move_without_external_reference_displays_name(self):
+        self.api_move.external_reference = False
+        self.assertEqual(self.api_move.display_name, 'TEST-LINK')
+
+    def test_api_move_searchable_by_external_reference(self):
+        self.api_move.external_reference = 'EXT-456'
+        found = self.env['api.account.move'].name_search('EXT-456')
+        self.assertEqual([r[0] for r in found], [self.api_move.id])
